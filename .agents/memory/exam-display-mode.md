@@ -24,3 +24,9 @@ Each distinct student shell must supply a working exam-chrome context rather tha
 **Why:** Native fullscreen can succeed while the platform sidebar remains visible when a route bypasses the legacy layout's provider; type checking does not detect this missing runtime boundary.
 
 **How to apply:** Verify the actual student shell used by each exam route and preserve exam state when context activation hides the surrounding navigation.
+
+Question ink annotations are saved locally in the browser, scoped to the signed-in user and active attempt; they are not uploaded or included in grading. Drawing over an answer bubble explicitly selects that option as the answer.
+
+**Why:** Students requested paper-like work that survives question navigation, while freeform scratch marks must remain separate from server-owned scoring.
+
+**How to apply:** Keep pen strokes local and attempt-isolated, provide visible autosave status, and only change the answer when a pen stroke hits a designated answer bubble.

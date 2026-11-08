@@ -1854,6 +1854,9 @@ const QiyasExamPage: React.FC<{ customConfiguration?: CustomExamConfiguration }>
 
         <QiyasExamLayout
           examTitle={selectedExam.name}
+          annotationStorageKey={user?.id && selectedExam
+            ? `qiyasExamInk:v1:${String(user.id)}:${selectedExam.id}:${examAttemptIdRef.current || "active"}`
+            : undefined}
           enableQuantitativeTools={currentSectionData.category === "quantitative" || currentQuestionData.category === "quantitative"}
           questionNumber={currentQuestionIdx + 1}
           totalQuestions={questions.length}

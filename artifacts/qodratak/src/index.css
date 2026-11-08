@@ -19,6 +19,7 @@
   --brand-mist: #94A3B8;
   --brand-signal: #FF8A70;
   --brand-signal-hsl: 10.9091 100% 71.9608%;
+  --exam-ink: #C2410C;
   --brand-canvas: #E5E7EB;
   --brand-surface: #F7F8FA;
 
@@ -70,6 +71,7 @@
 /* الوضع الليلي - Dark Mode (أغمق وأكثر راحة للعين) */
 .dark {
   color-scheme: dark;
+  --exam-ink: #FF8A70;
   --background: 211 54% 7%;
   --foreground: 0 0% 95%;
   --muted: 214 30% 17%;

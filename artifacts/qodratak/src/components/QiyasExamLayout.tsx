@@ -11,6 +11,7 @@ import { isReadingComprehension } from "@/lib/verbalPassage";
 import { EXAM_FOCUS_EVENT, enterExamFocus, exitExamFocus, isExamFocusMode, setExamPageFocus } from "@/lib/examDisplayMode";
 import { ExamWorkspaceToolbar } from "@/components/exam/ExamWorkspaceToolbar";
 import { ExamNotebook } from "@/components/exam/ExamNotebook";
+import { ExamInkSurface } from "@/components/exam/ExamInkSurface";
 import { shouldHideImageBackedQuantitativeQuestionText } from "@/lib/questionTextVisibility";
 
 const OPTION_LABELS = ['أ', 'ب', 'ج', 'د'];
@@ -71,6 +72,7 @@ export interface QiyasExamLayoutProps {
   fullscreenRequired?: boolean;
 
   questionId?: number | string;
+  annotationStorageKey?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -183,6 +185,7 @@ export function QiyasExamLayout({
   enableQuantitativeTools = false,
   fullscreenRequired = false,
   questionId,
+  annotationStorageKey,
 }: QiyasExamLayoutProps) {
   const questionRecord = isRecord(questionData) ? questionData : {};
   const recordImageUrl =
@@ -221,6 +224,8 @@ export function QiyasExamLayout({
   }, selectedAnswer, !isFinishing, examTitle || 'اختبار');
   const { passageText, passageLabel, displayQuestionText } = getQuestionDisplayParts(questionData, questionText, questionTypeLabel);
   const { setActive: setStudentExamChromeActive } = useContext(StudentExamChromeContext);
+  const resolvedAnnotationStorageKey = annotationStorageKey ??
+    (userId ? `qiyasExamInk:v1:${userId}:${encodeURIComponent(examTitle || "اختبار")}` : undefined);
   const [fontSize, setFontSize] = useState<'sm' | 'base' | 'lg'>('base');
   const [visitedQuestions, setVisitedQuestions] = useState<Set<number>>(new Set([0]));
   const [showExamInstructions, setShowExamInstructions] = useState(false);
@@ -476,7 +481,12 @@ export function QiyasExamLayout({
 
         {/* Question content */}
         <div className={`flex min-h-0 flex-1 flex-col overflow-hidden bg-white md:m-3 md:rounded-lg md:border md:border-gray-200 md:shadow-sm ${isDisplayFullscreen ? "md:m-0 md:rounded-none md:border-0 md:shadow-none" : ""}`}>
-          <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 md:p-6">
+          <ExamInkSurface
+            storageKey={resolvedAnnotationStorageKey}
+            questionKey={`${sectionNumber}:${questionId ?? currentQuestionIndex}`}
+            onSelectAnswer={onSelectAnswer}
+          >
+          <div className="p-3 sm:p-4 md:p-6">
 
             {/* Mobile font controls */}
             <div className="md:hidden flex items-center gap-2 mb-4" aria-label="حجم الخط">
@@ -580,6 +590,39 @@ export function QiyasExamLayout({
               </p>
             )}
 
+            <section
+              aria-label="ورقة الإجابة"
+              className="mb-4 rounded-xl border border-border bg-muted/30 p-3 text-foreground dark:bg-slate-900/60"
+              data-testid="exam-answer-bubble-sheet"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <h3 className="text-sm font-black">ورقة الإجابة</h3>
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  فعّل القلم وظلّل الدائرة بنفسك
+                </p>
+              </div>
+              <div className="mx-auto mt-3 grid max-w-xs grid-cols-4 gap-3">
+                {options.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    data-answer-bubble-option={idx}
+                    data-testid={`exam-answer-bubble-${idx}`}
+                    aria-label={`تظليل الخيار ${OPTION_LABELS[idx]}`}
+                    aria-pressed={selectedAnswer === idx}
+                    onClick={() => onSelectAnswer(idx)}
+                    className={`mx-auto grid h-11 w-11 place-items-center rounded-full border-2 text-sm font-black transition-colors ${
+                      selectedAnswer === idx
+                        ? "border-[#0D1B2A] bg-[#0D1B2A] text-white dark:border-[#FF8A70] dark:bg-[#FF8A70] dark:text-[#0D1B2A]"
+                        : "border-slate-400 bg-background text-foreground hover:border-primary"
+                    }`}
+                  >
+                    {OPTION_LABELS[idx] ?? idx + 1}
+                  </button>
+                ))}
+              </div>
+            </section>
+
             {/* Answer options */}
             <div className="flex flex-col divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden">
               {options.map((option, idx) => (
@@ -611,6 +654,7 @@ export function QiyasExamLayout({
               ))}
             </div>
           </div>
+          </ExamInkSurface>
 
           {/* Desktop Bottom action bar */}
           <div className="hidden md:flex border-t border-gray-200 px-6 py-3 items-center justify-between bg-gray-50">
