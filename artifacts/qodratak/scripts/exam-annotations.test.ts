@@ -56,6 +56,15 @@ test("drawing through a paper answer bubble identifies the matching option", () 
   assert.equal(index, 1);
 });
 
+test("a fast pen stroke crossing a bubble still selects it between sampled points", () => {
+  const result = findAnswerBubbleHit(
+    [{ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }],
+    { left: 0, top: 0, width: 400, height: 200 },
+    [{ index: 3, left: 195, top: 80, right: 205, bottom: 120 }],
+  );
+  assert.equal(result, 3);
+});
+
 test("annotation strokes outside the answer bubbles do not select an answer", () => {
   assert.equal(findAnswerBubbleHit(
     [{ x: 0.1, y: 0.2 }],

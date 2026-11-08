@@ -61,6 +61,7 @@ function currentBubbleRects(container: HTMLDivElement | null): AnswerBubbleRect[
 
 export function ExamInkSurface({ storageKey, questionKey, onSelectAnswer, children }: ExamInkSurfaceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const activeStrokeRef = useRef<ActiveStroke | null>(null);
   const sketchRef = useRef<NotebookSketch>(emptySketch());
@@ -98,6 +99,16 @@ export function ExamInkSurface({ storageKey, questionKey, onSelectAnswer, childr
       drawStroke(context, active.stroke, rect.width, rect.height);
     }
   }, [questionKey, storageKey]);
+
+  const measureSurface = useCallback(() => {
+    const canvas = canvasRef.current;
+    const content = contentRef.current;
+    const scroll = scrollRef.current;
+    if (!canvas || !content || !scroll) return;
+    canvas.style.width = `${Math.max(content.clientWidth, scroll.clientWidth)}px`;
+    canvas.style.height = `${Math.max(content.scrollHeight, content.clientHeight, scroll.clientHeight)}px`;
+    requestAnimationFrame(redraw);
+  }, [redraw]);
 
   const finishStroke = useCallback(() => {
     const active = activeStrokeRef.current;
@@ -144,15 +155,19 @@ export function ExamInkSurface({ storageKey, questionKey, onSelectAnswer, childr
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(redraw);
-    observer.observe(canvas);
-    window.addEventListener("resize", redraw);
+    const content = contentRef.current;
+    const scroll = scrollRef.current;
+    if (!canvas || !content || !scroll) return;
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measureSurface);
+    observer?.observe(content);
+    observer?.observe(scroll);
+    window.addEventListener("resize", measureSurface);
+    measureSurface();
     return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", redraw);
+      observer?.disconnect();
+      window.removeEventListener("resize", measureSurface);
     };
-  }, [redraw]);
+  }, [measureSurface]);
 
   const updateSketch = (update: (current: NotebookSketch) => NotebookSketch) => {
     finishStroke();
@@ -319,9 +334,16 @@ export function ExamInkSurface({ storageKey, questionKey, onSelectAnswer, childr
               ? <>محفوظ على الجهاز<span className="hidden sm:inline"> · يحفظ تلقائيًا</span></>
               : "جارٍ تحميل الكتابة"}
         </span>
+        <p className="w-full border-t border-border/70 px-1 pt-1 text-[10px] font-semibold leading-4 text-muted-foreground sm:text-[11px]">
+          {mode === "locked"
+            ? "اضغط «قلم» ثم اسحب على السؤال أو دائرة الإجابة؛ اضغط «قفل» للتمرير والاختيار."
+            : mode === "pen"
+              ? "القلم يعمل: اسحب بإصبعك أو الماوس على السؤال أو داخل دائرة الإجابة."
+              : "الممحاة تعمل: اسحب فوق الخطوط التي تريد حذفها."}
+        </p>
       </div>
 
-      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div ref={contentRef} className="relative min-h-full">
           {children}
           <canvas
@@ -333,7 +355,7 @@ export function ExamInkSurface({ storageKey, questionKey, onSelectAnswer, childr
             onPointerUp={onPointerUp}
             onPointerCancel={finishStroke}
             onLostPointerCapture={finishStroke}
-            className={`absolute inset-0 z-20 block h-full w-full ${
+            className={`absolute left-0 top-0 z-20 block max-w-none ${
               mode === "locked" || !isReady ? "pointer-events-none" : "pointer-events-auto"
             } ${mode === "eraser" ? "cursor-cell" : "cursor-crosshair"}`}
             style={{

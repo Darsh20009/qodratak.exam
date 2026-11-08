@@ -47,6 +47,17 @@ export default function TrainingHubPage() {
         </p>
       </header>
 
+      <aside
+        aria-label="طريقة استخدام أدوات الكتابة في الاختبار"
+        data-testid="training-ink-tools-help"
+        className="mb-4 rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm leading-6 text-foreground"
+      >
+        <p className="font-black">أدوات القلم تظهر داخل صفحة الأسئلة بعد بدء الاختبار</p>
+        <p className="mt-1 text-muted-foreground">
+          فعّل «قلم» للرسم على السؤال أو تظليل دائرة الإجابة، ثم اضغط «قفل» للتمرير واختيار الإجابة بالطريقة المعتادة.
+        </p>
+      </aside>
+
       <section aria-label="طرق التدريب" className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card">
         {primaryTraining.map(({ id, title, description, label, href, icon: Icon }, index) => (
           <article key={id} data-testid={`training-option-${id}`} className="grid gap-4 p-5 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-5 sm:p-6">

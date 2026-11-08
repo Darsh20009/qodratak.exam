@@ -116,14 +116,54 @@ export function findAnswerBubbleHit(
   bubbles: AnswerBubbleRect[],
 ): number | null {
   if (surface.width <= 0 || surface.height <= 0) return null;
+  const screenPoints = points.map((point) => ({
+    x: surface.left + point.x * surface.width,
+    y: surface.top + point.y * surface.height,
+  }));
+
+  const segmentHitsRect = (
+    start: { x: number; y: number },
+    end: { x: number; y: number },
+    left: number,
+    top: number,
+    right: number,
+    bottom: number,
+  ) => {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    let minT = 0;
+    let maxT = 1;
+    const edges: Array<[number, number, number]> = [
+      [-dx, start.x - left, left],
+      [dx, right - start.x, right],
+      [-dy, start.y - top, top],
+      [dy, bottom - start.y, bottom],
+    ];
+
+    for (const [direction, distance] of edges) {
+      if (direction === 0) {
+        if (distance < 0) return false;
+        continue;
+      }
+      const t = distance / direction;
+      if (direction < 0) minT = Math.max(minT, t);
+      else maxT = Math.min(maxT, t);
+      if (minT > maxT) return false;
+    }
+    return true;
+  };
+
   for (const bubble of bubbles) {
     const padding = 3;
-    const hit = points.some((point) => {
-      const x = surface.left + point.x * surface.width;
-      const y = surface.top + point.y * surface.height;
-      return x >= bubble.left - padding && x <= bubble.right + padding &&
-        y >= bubble.top - padding && y <= bubble.bottom + padding;
-    });
+    const left = bubble.left - padding;
+    const top = bubble.top - padding;
+    const right = bubble.right + padding;
+    const bottom = bubble.bottom + padding;
+    const hit = screenPoints.some((point) =>
+      point.x >= left && point.x <= right && point.y >= top && point.y <= bottom
+    ) || screenPoints.slice(1).some((point, index) =>
+      segmentHitsRect(screenPoints[index], point, left, top, right, bottom)
+    );
     if (hit) return bubble.index;
   }
   return null;
