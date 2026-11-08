@@ -3,6 +3,7 @@ import test from "node:test";
 import type { NotebookSketch } from "../src/lib/examNotebook";
 import {
   findAnswerBubbleHit,
+  findAnswerBubbleHitTarget,
   readExamQuestionAnnotations,
   saveExamQuestionAnnotations,
   type ExamAnnotationStorage,
@@ -63,6 +64,17 @@ test("a fast pen stroke crossing a bubble still selects it between sampled point
     [{ index: 3, left: 195, top: 80, right: 205, bottom: 120 }],
   );
   assert.equal(result, 3);
+});
+
+test("answer-sheet hits retain the question number for paper exam selection", () => {
+  assert.deepEqual(
+    findAnswerBubbleHitTarget(
+      [{ x: 0.51, y: 0.5 }, { x: 0.55, y: 0.5 }],
+      { left: 0, top: 0, width: 400, height: 200 },
+      [{ index: 2, questionNumber: 17, left: 190, top: 80, right: 234, bottom: 124 }],
+    ),
+    { index: 2, questionNumber: 17 },
+  );
 });
 
 test("annotation strokes outside the answer bubbles do not select an answer", () => {

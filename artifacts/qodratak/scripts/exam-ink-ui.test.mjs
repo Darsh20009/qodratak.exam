@@ -9,6 +9,7 @@ const trainingHub = await readFile(new URL("../src/pages/TrainingHubPage.tsx", i
 const coursePractice = await readFile(new URL("../src/pages/student/CoursePracticePage.tsx", import.meta.url), "utf8");
 const foundationBank = await readFile(new URL("../src/pages/student/FoundationBankTestPage.tsx", import.meta.url), "utf8");
 const adaptiveTest = await readFile(new URL("../src/pages/AdaptiveTestPage.tsx", import.meta.url), "utf8");
+const paperAnswerInput = await readFile(new URL("../src/components/paper-exam/AnswerInputStep.tsx", import.meta.url), "utf8");
 
 test("Qiyas mock exams include saved drawing tools and hand-shaded answer bubbles", () => {
   assert.match(examLayout, /<ExamInkSurface[\s\S]*?storageKey=\{resolvedAnnotationStorageKey\}/);
@@ -28,4 +29,13 @@ test("Qiyas mock exams include saved drawing tools and hand-shaded answer bubble
   assert.match(adaptiveTest, /<ExamInkSurface/);
   assert.match(adaptiveTest, /data-testid="adaptive-answer-bubble-sheet"/);
   assert.match(adaptiveTest, /adaptive:\$\{sessionIdRef\.current\}/);
+});
+
+test("paper simulation supports saved pen work on questions and freehand answer-sheet shading", () => {
+  assert.match(paperAnswerInput, /qodratak\.paperExamInk:v1:\$\{String\(user\.id\)\}:\$\{exam\.id\}/);
+  assert.match(paperAnswerInput, /questionKey=\{`paper-question-\$\{questionNumber\}`\}/);
+  assert.match(paperAnswerInput, /questionKey="paper-answer-sheet"/);
+  assert.match(paperAnswerInput, /data-answer-bubble-question=\{questionNumber\}/);
+  assert.match(paperAnswerInput, /onSelectAnswer=\{\(choiceIndex, questionNumber\)/);
+  assert.match(inkSurface, /findAnswerBubbleHitTarget/);
 });

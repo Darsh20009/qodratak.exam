@@ -12,7 +12,7 @@ import {
   type NotebookStroke,
 } from "@/lib/examNotebook";
 import {
-  findAnswerBubbleHit,
+  findAnswerBubbleHitTarget,
   getExamAnnotationStorage,
   readExamQuestionAnnotations,
   saveExamQuestionAnnotations,
@@ -24,8 +24,9 @@ type InkMode = "locked" | "pen" | "eraser";
 interface ExamInkSurfaceProps {
   storageKey?: string;
   questionKey: string;
-  onSelectAnswer: (index: number) => void;
+  onSelectAnswer: (index: number, questionNumber?: number) => void;
   children: ReactNode;
+  showToolbar?: boolean;
 }
 
 interface ActiveStroke {
@@ -50,6 +51,9 @@ function currentBubbleRects(container: HTMLDivElement | null): AnswerBubbleRect[
       const index = Number(element.dataset.answerBubbleOption);
       return {
         index,
+        questionNumber: element.dataset.answerBubbleQuestion
+          ? Number(element.dataset.answerBubbleQuestion)
+          : undefined,
         left: rect.left,
         top: rect.top,
         right: rect.right,
@@ -59,7 +63,13 @@ function currentBubbleRects(container: HTMLDivElement | null): AnswerBubbleRect[
     .filter((rect) => Number.isInteger(rect.index));
 }
 
-export function ExamInkSurface({ storageKey, questionKey, onSelectAnswer, children }: ExamInkSurfaceProps) {
+export function ExamInkSurface({
+  storageKey,
+  questionKey,
+  onSelectAnswer,
+  children,
+  showToolbar = true,
+}: ExamInkSurfaceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -229,12 +239,12 @@ export function ExamInkSurface({ storageKey, questionKey, onSelectAnswer, childr
     if (!active || active.pointerId !== event.pointerId) return;
     if (!active.stroke.erase) {
       const canvasRect = event.currentTarget.getBoundingClientRect();
-      const hit = findAnswerBubbleHit(
+      const hit = findAnswerBubbleHitTarget(
         active.stroke.points,
         canvasRect,
         currentBubbleRects(contentRef.current),
       );
-      if (hit !== null) selectAnswerRef.current(hit);
+      if (hit !== null) selectAnswerRef.current(hit.index, hit.questionNumber);
     }
     finishStroke();
   };
@@ -245,7 +255,7 @@ export function ExamInkSurface({ storageKey, questionKey, onSelectAnswer, childr
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="exam-ink-surface">
-      <div
+      {showToolbar && <div
         role="toolbar"
         aria-label="أدوات الكتابة على السؤال"
         dir="rtl"
@@ -341,7 +351,7 @@ export function ExamInkSurface({ storageKey, questionKey, onSelectAnswer, childr
               ? "القلم يعمل: اسحب بإصبعك أو الماوس على السؤال أو داخل دائرة الإجابة."
               : "الممحاة تعمل: اسحب فوق الخطوط التي تريد حذفها."}
         </p>
-      </div>
+      </div>}
 
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div ref={contentRef} className="relative min-h-full">

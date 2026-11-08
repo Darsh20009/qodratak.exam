@@ -36,3 +36,9 @@ The `/training` destination is a hub, not a question runner. Annotation tools mu
 **Why:** Students may enter through the training hub or foundation practice, not only the Qiyas mock-exam route.
 
 **How to apply:** Trace links from the training hub into each question runner, show a short pointer to the tools on the hub, and verify pen drawing and bubble selection inside those runners.
+
+The paper simulation is a separate exam experience and must support both handwritten question work and freehand answer-sheet marking.
+
+**Why:** The user expects paper-like pen and eraser tools in the simulated paper exam as well as in computerized practice.
+
+**How to apply:** Keep question annotations isolated per question and attempt, and let answer-sheet strokes select the exact question and option without changing server-owned grading.

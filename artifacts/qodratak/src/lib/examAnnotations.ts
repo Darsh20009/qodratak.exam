@@ -19,10 +19,16 @@ export interface AnnotationRect {
 
 export interface AnswerBubbleRect {
   index: number;
+  questionNumber?: number;
   left: number;
   top: number;
   right: number;
   bottom: number;
+}
+
+export interface AnswerBubbleHit {
+  index: number;
+  questionNumber?: number;
 }
 
 const MAX_STROKES_PER_QUESTION = 1500;
@@ -110,11 +116,11 @@ export function saveExamQuestionAnnotations(
 }
 
 /** A pen stroke over a printed answer bubble selects that answer as well. */
-export function findAnswerBubbleHit(
+export function findAnswerBubbleHitTarget(
   points: NotebookPoint[],
   surface: AnnotationRect,
   bubbles: AnswerBubbleRect[],
-): number | null {
+): AnswerBubbleHit | null {
   if (surface.width <= 0 || surface.height <= 0) return null;
   const screenPoints = points.map((point) => ({
     x: surface.left + point.x * surface.width,
@@ -164,7 +170,20 @@ export function findAnswerBubbleHit(
     ) || screenPoints.slice(1).some((point, index) =>
       segmentHitsRect(screenPoints[index], point, left, top, right, bottom)
     );
-    if (hit) return bubble.index;
+    if (hit) {
+      return {
+        index: bubble.index,
+        ...(bubble.questionNumber === undefined ? {} : { questionNumber: bubble.questionNumber }),
+      };
+    }
   }
   return null;
+}
+
+export function findAnswerBubbleHit(
+  points: NotebookPoint[],
+  surface: AnnotationRect,
+  bubbles: AnswerBubbleRect[],
+): number | null {
+  return findAnswerBubbleHitTarget(points, surface, bubbles)?.index ?? null;
 }

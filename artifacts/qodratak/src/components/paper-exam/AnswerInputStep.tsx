@@ -5,6 +5,8 @@ import { apiRequest } from '@/lib/queryClient';
 import { getQuestionImageUrls } from '@/lib/questionImages';
 import { resolveFoundationAssetUrl } from '@/lib/foundationVideoUrl';
 import { shouldHideImageBackedQuantitativeQuestionText } from '@/lib/questionTextVisibility';
+import { useUser } from '@/hooks/use-user';
+import { ExamInkSurface } from '@/components/exam/ExamInkSurface';
 import { AlertCircle, CheckCircle2, Clock3, Flag, LoaderCircle, PanelRightOpen, Save, Send, ShieldCheck, X } from 'lucide-react';
 
 interface Question {
@@ -76,6 +78,7 @@ export default function AnswerInputStep({
   initialReviewQuestionNumbers,
   onSubmit,
 }: AnswerInputStepProps) {
+  const { user } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [answers, setAnswers] = useState<Record<number, number>>(initialAnswers);
@@ -90,6 +93,9 @@ export default function AnswerInputStep({
   );
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const annotationStorageKey = user?.id
+    ? `qodratak.paperExamInk:v1:${String(user.id)}:${exam.id}`
+    : undefined;
   const answerStateRef = useRef(answers);
   const reviewStateRef = useRef(reviewQuestionNumbers);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -288,46 +294,56 @@ export default function AnswerInputStep({
         <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full border border-[#dc8965] bg-[#fff0e7]" /> للمراجعة</span>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pl-1">
-        {sections.map(section => (
-          <section key={section.index} className="rounded-xl border border-[#e8e0d6] bg-[#f5f1ea] p-3">
-            <button type="button" onClick={() => section.questions.length && navigateToQuestion(section.startNumber)} className="mb-2 flex w-full items-center justify-between text-right" data-testid={`button-answer-section-${section.index + 1}`}>
-              <span className="text-[10px] font-bold text-[#6c6258]">القسم {toArabicDigits(section.index + 1)}</span>
-              <span className="text-[9px] text-[#a0968a]">{toArabicDigits(section.startNumber)}–{toArabicDigits(section.endNumber)}</span>
-            </button>
-            <div className="space-y-1.5">
-              {section.questions.map((question, localIndex) => {
-                const questionNumber = section.startNumber + localIndex;
-                const selectedAnswer = answers[questionNumber];
-                const markedForReview = reviewQuestionNumbers.includes(questionNumber);
-                return (
-                  <div key={`bubble-${question.id}-${questionNumber}`} className={`grid grid-cols-[32px_minmax(0,1fr)] items-center gap-2 rounded-lg px-1.5 py-1 ${currentIndex === questionNumber - 1 ? 'bg-[#fffaf5]' : ''}`}>
-                    <button type="button" onClick={() => navigateToQuestion(questionNumber)} className="text-right text-[10px] font-bold text-[#80766b]" aria-label={`انتقل إلى السؤال ${toArabicDigits(questionNumber)}`} data-testid={`button-go-to-question-${questionNumber}`}>
-                      {toArabicDigits(questionNumber)}{markedForReview ? <span className="mr-1 text-[#d77d59]">•</span> : null}
-                    </button>
-                    <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(question.options.length, 1)}, minmax(0, 1fr))` }}>
-                      {question.options.map((_, choiceIndex) => (
-                        <button
-                          key={choiceIndex}
-                          type="button"
-                          onClick={() => chooseBubbleAnswer(questionNumber, choiceIndex)}
-                          aria-label={`السؤال ${toArabicDigits(questionNumber)}، الإجابة ${['أ', 'ب', 'ج', 'د', 'هـ'][choiceIndex] ?? choiceIndex + 1}`}
-                          aria-pressed={selectedAnswer === choiceIndex}
-                          disabled={timeRemaining <= 0 || submitting}
-                          className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full border text-[9px] font-bold transition touch-manipulation disabled:opacity-50 ${selectedAnswer === choiceIndex ? 'border-[#dc805f] bg-[#e77b56] text-white' : 'border-[#d7cfc4] bg-white text-[#95897d] hover:border-[#df9a7e]'}`}
-                          data-testid={`button-answer-bubble-${questionNumber}-${choiceIndex}`}
-                        >
-                          {['أ', 'ب', 'ج', 'د', 'هـ'][choiceIndex] ?? toArabicDigits(choiceIndex + 1)}
-                        </button>
-                      ))}
+      <ExamInkSurface
+        storageKey={annotationStorageKey}
+        questionKey="paper-answer-sheet"
+        onSelectAnswer={(choiceIndex, questionNumber) => {
+          if (questionNumber) chooseBubbleAnswer(questionNumber, choiceIndex);
+        }}
+      >
+        <div className="space-y-3 overscroll-contain pl-1">
+          {sections.map(section => (
+            <section key={section.index} className="rounded-xl border border-[#e8e0d6] bg-[#f5f1ea] p-3">
+              <button type="button" onClick={() => section.questions.length && navigateToQuestion(section.startNumber)} className="mb-2 flex w-full items-center justify-between text-right" data-testid={`button-answer-section-${section.index + 1}`}>
+                <span className="text-[10px] font-bold text-[#6c6258]">القسم {toArabicDigits(section.index + 1)}</span>
+                <span className="text-[9px] text-[#a0968a]">{toArabicDigits(section.startNumber)}–{toArabicDigits(section.endNumber)}</span>
+              </button>
+              <div className="space-y-1.5">
+                {section.questions.map((question, localIndex) => {
+                  const questionNumber = section.startNumber + localIndex;
+                  const selectedAnswer = answers[questionNumber];
+                  const markedForReview = reviewQuestionNumbers.includes(questionNumber);
+                  return (
+                    <div key={`bubble-${question.id}-${questionNumber}`} className={`grid grid-cols-[32px_minmax(0,1fr)] items-center gap-2 rounded-lg px-1.5 py-1 ${currentIndex === questionNumber - 1 ? 'bg-[#fffaf5]' : ''}`}>
+                      <button type="button" onClick={() => navigateToQuestion(questionNumber)} className="text-right text-[10px] font-bold text-[#80766b]" aria-label={`انتقل إلى السؤال ${toArabicDigits(questionNumber)}`} data-testid={`button-go-to-question-${questionNumber}`}>
+                        {toArabicDigits(questionNumber)}{markedForReview ? <span className="mr-1 text-[#d77d59]">•</span> : null}
+                      </button>
+                      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(question.options.length, 1)}, minmax(0, 1fr))` }}>
+                        {question.options.map((_, choiceIndex) => (
+                          <button
+                            key={choiceIndex}
+                            type="button"
+                            onClick={() => chooseBubbleAnswer(questionNumber, choiceIndex)}
+                            aria-label={`السؤال ${toArabicDigits(questionNumber)}، الإجابة ${['أ', 'ب', 'ج', 'د', 'هـ'][choiceIndex] ?? choiceIndex + 1}`}
+                            aria-pressed={selectedAnswer === choiceIndex}
+                            disabled={timeRemaining <= 0 || submitting}
+                            className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full border text-[9px] font-bold transition touch-manipulation disabled:opacity-50 ${selectedAnswer === choiceIndex ? 'border-[#dc805f] bg-[#e77b56] text-white' : 'border-[#d7cfc4] bg-white text-[#95897d] hover:border-[#df9a7e]'}`}
+                            data-answer-bubble-option={choiceIndex}
+                            data-answer-bubble-question={questionNumber}
+                            data-testid={`button-answer-bubble-${questionNumber}-${choiceIndex}`}
+                          >
+                            {['أ', 'ب', 'ج', 'د', 'هـ'][choiceIndex] ?? toArabicDigits(choiceIndex + 1)}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        ))}
-      </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      </ExamInkSurface>
 
       <p className="mb-3 mt-3 rounded-xl border border-[#e5dacf] bg-[#f3eee6] px-3 py-2 text-[9px] leading-5 text-[#958a7d]">
         اختر الدائرة بالنقر أو بالقلم، أو اختر الإجابة من صفحة السؤال. الدوائر المحددة محفوظة تلقائيًا.
@@ -411,6 +427,9 @@ export default function AnswerInputStep({
                 <div className="h-full rounded-full bg-[#e47a55] transition-all" style={{ width: `${progress}%` }} />
               </div>
             </div>
+            <p className="mb-5 rounded-xl border border-[#d8e7e9] bg-[#f4fafb] px-4 py-3 text-xs leading-6 text-[#42616b]" data-testid="paper-exam-ink-help">
+              للكتابة على السؤال: فعّل القلم من شريط أدواته ثم اكتب أو ظلّل بإصبعك. ولتظليل الإجابة يدويًا، افتح «ورقة الإجابة» واستخدم القلم فوق الدائرة؛ وتُحفظ كتابتك على هذا الجهاز تلقائيًا.
+            </p>
 
             {sections.map(section => {
               const sheetPages = Array.from(
@@ -443,10 +462,9 @@ export default function AnswerInputStep({
                           const markedForReview = reviewQuestionNumbers.includes(questionNumber);
                           const imageUrls = getQuestionImageUrls(question);
                           const hideQuestionText = shouldHideImageBackedQuantitativeQuestionText(question);
-                          return (
+                          const paperQuestion = (
                             <article
                               id={`paper-question-${questionNumber}`}
-                              key={`${question.id}-${questionNumber}`}
                               tabIndex={-1}
                               className={`scroll-mt-5 flex min-w-0 flex-col border-b border-[#d1dfe3] px-1.5 py-2 ${currentIndex === questionNumber - 1 ? 'bg-[#fffaf5]' : ''}`}
                             >
@@ -491,6 +509,7 @@ export default function AnswerInputStep({
                                     aria-pressed={selectedAnswer === optionIndex}
                                     disabled={timeRemaining <= 0 || submitting}
                                     className={`flex min-h-9 min-w-0 items-start gap-1.5 border-b px-1.5 py-1 text-right text-[11px] leading-5 transition touch-manipulation disabled:cursor-not-allowed disabled:opacity-60 sm:text-xs ${selectedAnswer === optionIndex ? 'border-[#e28a68] bg-[#fff5ef] text-[#754a39]' : 'border-[#dce7e9] text-[#394f58] hover:border-[#78aabe] hover:bg-[#f3fafc]'}`}
+                                    data-answer-bubble-option={optionIndex}
                                     data-testid={`button-question-choice-${questionNumber}-${optionIndex}`}
                                   >
                                     <span className={`grid h-5 min-w-5 shrink-0 place-items-center border px-0.5 text-[9px] font-bold ${selectedAnswer === optionIndex ? 'border-[#dc805f] bg-[#e77b56] text-white' : 'border-[#607a84] text-[#176e91]'}`}>{['أ', 'ب', 'ج', 'د', 'هـ'][optionIndex] ?? toArabicDigits(optionIndex + 1)}</span>
@@ -499,6 +518,23 @@ export default function AnswerInputStep({
                                 ))}
                               </div>
                             </article>
+                          );
+                          return (
+                            <div
+                              key={`${question.id}-${questionNumber}`}
+                              onPointerDownCapture={() => setCurrentIndex(questionNumber - 1)}
+                              data-testid={`paper-question-ink-${questionNumber}`}
+                            >
+                              {currentIndex === questionNumber - 1
+                                ? <ExamInkSurface
+                                    storageKey={annotationStorageKey}
+                                    questionKey={`paper-question-${questionNumber}`}
+                                    onSelectAnswer={(optionIndex) => changeAnswer(questionNumber, String(optionIndex))}
+                                  >
+                                    {paperQuestion}
+                                  </ExamInkSurface>
+                                : paperQuestion}
+                            </div>
                           );
                         })}
                       </div>
