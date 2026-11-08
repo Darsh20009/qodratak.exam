@@ -10,6 +10,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { resolveFoundationAssetUrl } from "@/lib/foundationVideoUrl";
+import { useUser } from "@/hooks/use-user";
+import { ExamInkSurface } from "@/components/exam/ExamInkSurface";
 import {
   ChevronRight, Brain, Zap, TrendingUp, TrendingDown,
   CheckCircle2, XCircle, Target, Flame, Trophy, RotateCcw,
@@ -266,6 +268,7 @@ function SessionSummary({
 
 export default function AdaptiveTestPage() {
   const [, navigate] = useLocation();
+  const { user } = useUser();
   const [stage, setStage] = useState<Stage>("select");
   const [category, setCategory] = useState<string>("all");
   const [currentQ, setCurrentQ] = useState<NextQuestionResponse | null>(null);
@@ -429,6 +432,9 @@ export default function AdaptiveTestPage() {
 
   const progress = Math.round((questionCount / SESSION_TOTAL) * 100);
   const question = currentQ?.question;
+  const annotationStorageKey = sessionIdRef.current
+    ? `qiyasExamInk:v1:${user?.id ? String(user.id) : "guest"}:adaptive:${sessionIdRef.current}`
+    : undefined;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 pb-24" dir="rtl">
@@ -528,7 +534,15 @@ export default function AdaptiveTestPage() {
                 <p className="text-sm text-gray-400">الخوارزمية تختار السؤال المناسب لك...</p>
               </div>
             ) : question ? (
-              <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
+              <div className="overflow-hidden rounded-3xl border border-gray-100 shadow-sm dark:border-gray-800">
+                <ExamInkSurface
+                  storageKey={annotationStorageKey}
+                  questionKey={`adaptive:${question._id}`}
+                  onSelectAnswer={(index) => {
+                    if (stage === "testing") void handleOptionSelect(index);
+                  }}
+                >
+                <div className="bg-white dark:bg-gray-900">
                 {/* Question header */}
                 <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-gray-50 dark:border-gray-800">
                   <span className="text-xs text-gray-400">{question.subcategory}</span>
@@ -560,6 +574,42 @@ export default function AdaptiveTestPage() {
                     {question.text}
                   </p>
                 </div>
+
+                <section
+                  aria-label="ورقة الإجابة"
+                  className="mx-4 mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/30"
+                  data-testid="adaptive-answer-bubble-sheet"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-black text-gray-900 dark:text-white">ورقة الإجابة</h3>
+                    <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300">تظليل بالقلم</span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap justify-center gap-3">
+                    {question.options.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        data-answer-bubble-option={idx}
+                        data-testid={`adaptive-answer-bubble-${idx}`}
+                        aria-label={`تظليل الخيار ${["أ", "ب", "ج", "د"][idx] || idx + 1}`}
+                        aria-pressed={selectedOption === idx}
+                        disabled={stage === "answer-reveal"}
+                        onClick={() => void handleOptionSelect(idx)}
+                        className={cn(
+                          "grid h-11 w-11 place-items-center rounded-full border-2 text-sm font-black transition-colors",
+                          selectedOption === idx
+                            ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-gray-950"
+                            : "border-gray-400 bg-white text-gray-800 hover:border-emerald-600 dark:border-gray-500 dark:bg-gray-900 dark:text-gray-100"
+                        )}
+                      >
+                        {["أ", "ب", "ج", "د"][idx] || idx + 1}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-center text-[10px] font-medium text-gray-600 dark:text-gray-300">
+                    فعّل القلم أعلى السؤال وارسم داخل الدائرة لتسجيل إجابتك.
+                  </p>
+                </section>
 
                 {/* Options */}
                 <div className="px-4 pb-5 space-y-2.5">
@@ -604,6 +654,8 @@ export default function AdaptiveTestPage() {
                     );
                   })}
                 </div>
+                </div>
+                </ExamInkSurface>
               </div>
             ) : null}
 

@@ -6,6 +6,7 @@ import { QiyasExamLayout } from "@/components/QiyasExamLayout";
 import ExamLearningReport from '@/components/exam-results/ExamLearningReport';
 import QuestionVideoExplanation from '@/components/exam-results/QuestionVideoExplanation';
 import { useFoundationContent } from "@/hooks/use-student";
+import { useUser } from "@/hooks/use-user";
 import { getQuestionImageUrls } from "@/lib/questionImages";
 
 type QuizResult = {
@@ -28,6 +29,7 @@ type QuizResult = {
 };
 
 export default function FoundationBankTestPage({ contentId }: { contentId: string }) {
+  const { user } = useUser();
   const [, setLocation] = useLocation();
   const contentQuery = useFoundationContent(
     "qudrat",
@@ -281,6 +283,10 @@ export default function FoundationBankTestPage({ contentId }: { contentId: strin
 
       <QiyasExamLayout
         examTitle={quiz.title}
+        userId={user?.id ? String(user.id) : undefined}
+        annotationStorageKey={user?.id
+          ? `qiyasExamInk:v1:${String(user.id)}:foundation-bank:${lesson._id}:${submissionId.current}`
+          : undefined}
         enableQuantitativeTools
         questionNumber={currentQuestionIndex + 1}
         totalQuestions={questions.length}

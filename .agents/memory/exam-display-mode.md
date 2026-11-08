@@ -30,3 +30,9 @@ Question ink annotations are saved locally in the browser, scoped to the signed-
 **Why:** Students requested paper-like work that survives question navigation, while freeform scratch marks must remain separate from server-owned scoring.
 
 **How to apply:** Keep pen strokes local and attempt-isolated, provide visible autosave status, and only change the answer when a pen stroke hits a designated answer bubble.
+
+The `/training` destination is a hub, not a question runner. Annotation tools must be discoverable there and work in the actual student practice runners reached from it, with user- and attempt-scoped storage.
+
+**Why:** Students may enter through the training hub or foundation practice, not only the Qiyas mock-exam route.
+
+**How to apply:** Trace links from the training hub into each question runner, show a short pointer to the tools on the hub, and verify pen drawing and bubble selection inside those runners.
