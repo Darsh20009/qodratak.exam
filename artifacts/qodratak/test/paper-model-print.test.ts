@@ -25,6 +25,8 @@ test("120-question paper model follows the reference page structure", () => {
   assert.match(html, /grid-template-rows:repeat\(6,minmax\(0,1fr\)\)/);
   assert.match(html, /إقرار وتعهد/);
   assert.match(html, /أتعهد بالإجابة بنفسي/);
+  assert.ok(html.lastIndexOf('class="sheet answer-sheet"') > html.lastIndexOf('class="sheet question-page"'));
+  assert.equal((html.match(/class="bubble filled"/g) ?? []).length, 0);
 });
 
 test("complex questions do not add extra sheets to a 13-page model", () => {

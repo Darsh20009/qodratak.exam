@@ -160,8 +160,6 @@ export function createPaperModelPrintHtml(
       <div class="cover-footer">منصة قدراتك التعليمية</div>
       <div class="cover-rule"></div>`, "cover"));
 
-    pages.push(makeBubbleSheet(questions, examName, false));
-
     const sections = makeSections(questions);
     pages.push(page(`<header class="running-head"><span>قدراتك</span><span>${safeName} · دليل الاختبار</span></header>
       <h1 class="sheet-title">أقسام الاختبار وتعليماته</h1>
@@ -183,6 +181,10 @@ export function createPaperModelPrintHtml(
     sections.forEach((section) => {
       pages.push(makeQuestionPages(section.questions, section.start, section.number));
     });
+
+    // Keep the blank answer sheet at the very end of the booklet.
+    // The solved sheet is generated separately only after the attempt is submitted.
+    pages.push(makeBubbleSheet(questions, examName, false));
   }
 
     return `<!doctype html>
