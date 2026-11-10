@@ -42,3 +42,9 @@ The paper simulation is a separate exam experience and must support both handwri
 **Why:** The user expects paper-like pen and eraser tools in the simulated paper exam as well as in computerized practice.
 
 **How to apply:** Keep question annotations isolated per question and attempt, and let answer-sheet strokes select the exact question and option without changing server-owned grading.
+
+Mobile computerized exams must make the separate scratch notebook directly accessible and present it as a bottom sheet with writing, drawing, erasing, undo, and clear controls.
+
+**Why:** The desktop exam toolbar is hidden on narrow screens, so a desktop-only notebook trigger leaves mobile students without an obvious scratch workspace.
+
+**How to apply:** Keep the mobile notebook button in the visible exam header and retain direct annotation tools on the question surface.

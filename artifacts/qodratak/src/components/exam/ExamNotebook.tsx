@@ -130,13 +130,21 @@ export function ExamNotebook({ open, questionKey, questionLabel, onClose }: Exam
   const hasContent = sketch.strokes.length > 0 || text.length > 0;
 
   return (
+    <>
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-label="إغلاق مسودة الحل"
+      onClick={handleClose}
+      className="fixed inset-0 z-[69] bg-slate-950/35 md:hidden"
+    />
     <aside
       data-exam-notebook=""
       data-testid="exam-notebook-panel"
       id="exam-notebook-panel"
       dir="rtl"
       aria-label={`مسودة ${questionLabel}`}
-      className="w-80 shrink-0 self-stretch overflow-y-auto border-r border-slate-200 bg-[#f7f5ef] text-[#14213d]"
+      className="fixed inset-x-0 bottom-0 z-[70] max-h-[82dvh] w-full shrink-0 overflow-y-auto rounded-t-2xl border-t border-slate-200 bg-[#f7f5ef] pb-[env(safe-area-inset-bottom)] text-[#14213d] shadow-2xl md:relative md:inset-auto md:z-auto md:max-h-none md:w-80 md:self-stretch md:rounded-none md:rounded-tr-none md:border-t-0 md:border-r md:shadow-none"
     >
       <header className="sticky top-0 z-10 flex items-start justify-between gap-2 border-b border-slate-200 bg-[#f7f5ef] px-4 py-3">
         <div className="min-w-0">
@@ -242,5 +250,6 @@ export function ExamNotebook({ open, questionKey, questionLabel, onClose }: Exam
         )}
       </div>
     </aside>
+    </>
   );
 }

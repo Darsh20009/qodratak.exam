@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext, useLayoutEffect } from "react";
 import { useExamQuestionTiming } from '@/lib/examTiming';
-import { X, BookmarkCheck, Bookmark, Flag, AlertTriangle, CheckCircle2, LayoutGrid, ChevronRight, ChevronLeft, BookOpen, Calculator } from "lucide-react";
+import { X, BookmarkCheck, Bookmark, Flag, AlertTriangle, CheckCircle2, LayoutGrid, ChevronRight, ChevronLeft, BookOpen, Calculator, NotebookPen } from "lucide-react";
 import ImageZoom from "@/components/ImageZoom";
 import { getQuestionImageUrls } from "@/lib/questionImages";
 import { getFoundationQuestionThumbnailUrl, resolveFoundationAssetUrl } from "@/lib/foundationVideoUrl";
@@ -393,8 +393,26 @@ export function QiyasExamLayout({
           MOBILE TOP BAR (hidden on md+)
       ════════════════════════════════════════ */}
       <div className="md:hidden bg-white border-b border-gray-200 px-3 py-2 flex items-center justify-between shadow-sm sticky top-0 z-30">
-        {/* Logo */}
-        {!isDisplayFullscreen && <BrandMark tone="light" imageClassName="h-7 w-7" />}
+        <div className="flex items-center gap-2">
+          {!isDisplayFullscreen && <BrandMark tone="light" imageClassName="h-7 w-7" />}
+          <button
+            type="button"
+            onClick={() => setShowNotebook(true)}
+            aria-label="فتح مسودة الحل"
+            title="اكتب وارسم بالقلم في مسودة الحل"
+            aria-pressed={showNotebook}
+            aria-controls="exam-notebook-panel"
+            data-testid="button-exam-notebook-mobile"
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-2 text-xs font-bold ${
+              showNotebook
+                ? "border-blue-400 bg-blue-50 text-blue-800"
+                : "border-gray-300 bg-white text-gray-700"
+            }`}
+          >
+            <NotebookPen className="h-4 w-4" aria-hidden="true" />
+            مسودة
+          </button>
+        </div>
 
         {/* Question number + section */}
         <div className="flex flex-col items-center">

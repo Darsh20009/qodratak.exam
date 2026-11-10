@@ -10,6 +10,7 @@ const coursePractice = await readFile(new URL("../src/pages/student/CoursePracti
 const foundationBank = await readFile(new URL("../src/pages/student/FoundationBankTestPage.tsx", import.meta.url), "utf8");
 const adaptiveTest = await readFile(new URL("../src/pages/AdaptiveTestPage.tsx", import.meta.url), "utf8");
 const paperAnswerInput = await readFile(new URL("../src/components/paper-exam/AnswerInputStep.tsx", import.meta.url), "utf8");
+const examNotebook = await readFile(new URL("../src/components/exam/ExamNotebook.tsx", import.meta.url), "utf8");
 
 test("Qiyas mock exams include saved drawing tools and hand-shaded answer bubbles", () => {
   assert.match(examLayout, /<ExamInkSurface[\s\S]*?storageKey=\{resolvedAnnotationStorageKey\}/);
@@ -29,6 +30,17 @@ test("Qiyas mock exams include saved drawing tools and hand-shaded answer bubble
   assert.match(adaptiveTest, /<ExamInkSurface/);
   assert.match(adaptiveTest, /data-testid="adaptive-answer-bubble-sheet"/);
   assert.match(adaptiveTest, /adaptive:\$\{sessionIdRef\.current\}/);
+});
+
+test("mobile computerized exams expose a bottom-sheet writing and drawing notebook", () => {
+  assert.match(examLayout, /data-testid="button-exam-notebook-mobile"/);
+  assert.match(examLayout, /onClick=\{\(\) => setShowNotebook\(true\)\}/);
+  assert.match(examNotebook, /fixed inset-x-0 bottom-0 z-\[70\] max-h-\[82dvh\] w-full/);
+  assert.match(examNotebook, /fixed inset-0 z-\[69\] bg-slate-950\/35 md:hidden/);
+  assert.match(examNotebook, /data-testid="exam-notebook-canvas"/);
+  assert.match(examNotebook, /data-testid="button-notebook-pen"/);
+  assert.match(examNotebook, /data-testid="button-notebook-eraser"/);
+  assert.match(examNotebook, /data-testid="button-notebook-clear"/);
 });
 
 test("paper simulation supports saved pen work on questions and freehand answer-sheet shading", () => {
