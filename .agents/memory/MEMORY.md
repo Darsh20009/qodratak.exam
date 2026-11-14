@@ -19,6 +19,7 @@
 - [Real administrator access](development-admin-fixture.md) — shared demo admin login is removed; use active traceable administrators and isolated test fixtures.
 - [Qodratak mailbox integration](mailbox-integration.md) — official mailbox settings must take precedence over legacy SMTP variables and remain secret-backed.
 - [Persistent media boundary](persistent-media-boundary.md) — production uploads must fail clearly without a persistent provider; local disk is development-only.
+- [Private medical portal account](private-medical-portal-account.md) — use the regular login; provision the private doctor's account only after verified WhatsApp OTP, never by public signup or an unverified phone.
 - [Tahsili extraction review boundary](tahsili-ocr-review-boundary.md) — keep OCR and geometric PDF extraction in review drafts with source crops; verify subject, choices, keys, and explanations before publishing.
 - [Tahsili source rights](tahsili-source-rights.md) — PDF redistribution is batch-limited; only uploaded original videos may be processed, with the first 30 seconds removed.
 - [Foundation progress metrics](foundation-progress-metrics.md) — current percentages reflect saved test performance; lesson completion needs separate persistence.

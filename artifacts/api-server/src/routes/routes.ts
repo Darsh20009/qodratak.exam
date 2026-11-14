@@ -3402,6 +3402,16 @@ function phoneStorageCandidates(phone: string) {
   return authPhoneStorageCandidates(phone);
 }
 
+function isDoctorPortalPhone(phone: string) {
+  const allowedPhone = process.env.DOCTOR_PORTAL_ALLOWED_PHONE;
+  if (!allowedPhone) return false;
+  try {
+    return normalizeSaudiPhone(phone) === normalizeSaudiPhone(allowedPhone);
+  } catch {
+    return false;
+  }
+}
+
 function developmentDemoUsers() {
   if (process.env.NODE_ENV === 'production') return [];
   return [
@@ -3491,8 +3501,17 @@ function developmentDemoUsers() {
       if (purpose === 'signup' && (phoneExistsLocally || phoneExistsInMongo)) {
         return res.status(409).json({ error: 'رقم الجوال مستخدم مسبقاً' });
       }
-      if (purpose === 'login' && !phoneExistsLocally && !phoneExistsInMongo && !phoneExistsForAdmin) {
+      const firstTimeDoctorLogin =
+        purpose === 'login' &&
+        isDoctorPortalPhone(phone) &&
+        !phoneExistsLocally &&
+        !phoneExistsInMongo &&
+        !phoneExistsForAdmin;
+      if (purpose === 'login' && !phoneExistsLocally && !phoneExistsInMongo && !phoneExistsForAdmin && !firstTimeDoctorLogin) {
         return res.status(404).json({ error: 'لا يوجد حساب مرتبط بهذا الرقم' });
+      }
+      if (firstTimeDoctorLogin && mongoose.connection.readyState !== 1) {
+        return res.status(503).json({ error: 'تعذر تجهيز الحساب الخاص الآن. حاول مرة أخرى لاحقًا.' });
       }
 
       const result = await requestPhoneOtp(phone, purpose);
@@ -3589,26 +3608,61 @@ function developmentDemoUsers() {
             { whatsappPhone: { $in: phoneCandidates } },
           ],
         }) as any;
-        if (mongoUser) {
-          const deviceAccess = registerDevice(mongoUser.devices, req, req.body?.deviceId);
-          if (!deviceAccess.allowed) {
-            return sendDeviceLimitResponse(req, res, mongoUser, deviceAccess.devices);
+        let resolvedMongoUser = mongoUser;
+        if (!resolvedMongoUser && !localUser && purpose === 'login' && isDoctorPortalPhone(verification.phone)) {
+          const username = 'hana_private_portal';
+          resolvedMongoUser = await MongoUser.findOneAndUpdate(
+            { username },
+            {
+              $setOnInsert: {
+                username,
+                password: 'external-auth',
+                phone: verification.phone,
+                whatsappPhone: verification.phone,
+                fullName: 'هنا ياسر',
+                role: 'student',
+                isVerified: true,
+                isActive: true,
+              },
+            },
+            { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
+          ) as any;
+          let provisionedPhone = '';
+          try {
+            provisionedPhone = normalizeSaudiPhone(
+              resolvedMongoUser?.phone || resolvedMongoUser?.whatsappPhone,
+            );
+          } catch {
+            // Reject a username collision without exposing or modifying that account.
           }
-          mongoUser.devices = deviceAccess.devices as any;
-          await mongoUser.save();
+          if (
+            provisionedPhone !== verification.phone ||
+            resolvedMongoUser?.role !== 'student' ||
+            resolvedMongoUser?.isActive === false
+          ) {
+            return res.status(409).json({ error: 'تعذر ربط الحساب الخاص بهذا الرقم. تواصل مع إدارة المنصة.' });
+          }
+        }
+        if (resolvedMongoUser) {
+          const deviceAccess = registerDevice(resolvedMongoUser.devices, req, req.body?.deviceId);
+          if (!deviceAccess.allowed) {
+            return sendDeviceLimitResponse(req, res, resolvedMongoUser, deviceAccess.devices);
+          }
+          resolvedMongoUser.devices = deviceAccess.devices as any;
+          await resolvedMongoUser.save();
           loginUser = {
-            password: mongoUser.password,
-            id: String(mongoUser._id),
-            name: mongoUser.fullName || mongoUser.username,
-            fullName: mongoUser.fullName || mongoUser.username,
-            username: mongoUser.username,
-            email: mongoUser.email,
-             phone: mongoUser.phone || mongoUser.whatsappPhone,
-            role: mongoUser.role || 'student',
-            points: mongoUser.points || 0,
-            level: mongoUser.level || 1,
-            subscription: mongoUser.subscription || { type: 'free', status: 'active' },
-            devices: mongoUser.devices,
+            password: resolvedMongoUser.password,
+            id: String(resolvedMongoUser._id),
+            name: resolvedMongoUser.fullName || resolvedMongoUser.username,
+            fullName: resolvedMongoUser.fullName || resolvedMongoUser.username,
+            username: resolvedMongoUser.username,
+            email: resolvedMongoUser.email,
+            phone: resolvedMongoUser.phone || resolvedMongoUser.whatsappPhone,
+            role: resolvedMongoUser.role || 'student',
+            points: resolvedMongoUser.points || 0,
+            level: resolvedMongoUser.level || 1,
+            subscription: resolvedMongoUser.subscription || { type: 'free', status: 'active' },
+            devices: resolvedMongoUser.devices,
           };
         }
       }
