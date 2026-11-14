@@ -54,7 +54,10 @@ export function buildPhoneOtpMessage(
   doctorPortalAllowedPhone = process.env.DOCTOR_PORTAL_ALLOWED_PHONE,
 ) {
   let isDoctorPortalLogin = false;
-  if (purpose === "login" && doctorPortalAllowedPhone) {
+  if (
+    (purpose === "login" || purpose === "signup") &&
+    doctorPortalAllowedPhone
+  ) {
     try {
       isDoctorPortalLogin =
         normalizeSaudiPhone(phoneInput) === normalizeSaudiPhone(doctorPortalAllowedPhone);

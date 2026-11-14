@@ -18,7 +18,7 @@ test("personalizes login OTP only for the designated doctor account", () => {
   assert.match(message, /لا تشاركيه مع أحد/);
 });
 
-test("keeps the standard OTP text for other accounts and purposes", () => {
+test("personalizes sign-up for the designated account and keeps other accounts generic", () => {
   const otherAccount = buildPhoneOtpMessage(
     "0500000002",
     "login",
@@ -32,8 +32,7 @@ test("keeps the standard OTP text for other accounts and purposes", () => {
     designatedPhone,
   );
 
-  for (const message of [otherAccount, signup]) {
-    assert.equal(message, "رمز التحقق في منصة قدراتك هو: 4827\nصالح لمدة 10 دقائق");
-    assert.doesNotMatch(message, /دكتورة هنا/);
-  }
+  assert.equal(otherAccount, "رمز التحقق في منصة قدراتك هو: 4827\nصالح لمدة 10 دقائق");
+  assert.doesNotMatch(otherAccount, /دكتورة هنا/);
+  assert.match(signup, /مرحبًا دكتورة هنا/);
 });

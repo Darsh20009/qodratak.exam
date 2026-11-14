@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NationalDayPopup from "@/components/NationalDayPopup";
 import useSubscription from "@/hooks/useSubscription";
+import { getDoctorPortalAccess } from "@workspace/api-client-react";
 
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/NewHome";
@@ -1146,6 +1147,34 @@ function TestModeBadgeController() {
   return null;
 }
 
+function StudentHomeRoute() {
+  const { user } = useUser();
+  const [, setLocation] = useLocation();
+  const [checkingDoctorAccess, setCheckingDoctorAccess] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    getDoctorPortalAccess()
+      .then(({ enabled }) => {
+        if (cancelled) return;
+        if (enabled) {
+          setLocation("/doctor-hana");
+          return;
+        }
+        setCheckingDoctorAccess(false);
+      })
+      .catch(() => {
+        if (!cancelled) setCheckingDoctorAccess(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [setLocation, user?.id]);
+
+  if (checkingDoctorAccess) return <RouteLoadingFallback />;
+  return <StudentShell><DashboardPage /></StudentShell>;
+}
+
 function Router({ splashDone }: { splashDone: boolean }) {
   const { user: serverUser, isLoading: isUserLoading } = useUser();
 
@@ -1182,7 +1211,7 @@ function Router({ splashDone }: { splashDone: boolean }) {
             return <Redirect to="/admin/dashboard" />;
           }
           return serverUser?.role === 'student'
-            ? <StudentShell><DashboardPage /></StudentShell>
+            ? <StudentHomeRoute />
             : <LandingPage enableStoreBadge />;
         }}
       </Route>

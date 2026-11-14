@@ -7,6 +7,8 @@ The private medical portal uses the normal sign-in flow. Its one designated acco
 
 The learner asked for a complete medical curriculum from zero, written in clear Arabic with a concise but useful explanation file and a knowledge check for each lesson. Do not add interactive medical diagrams. Link or embed verified YouTube lessons only; never download or rehost copyrighted videos. Treat the curriculum as staged work, and do not label a subject complete until its lesson, sources, notes, and assessment are present.
 
-**Why:** The user wants a unique private account for the named learner and explicitly requested a complete medical curriculum with verified videos, explanation files, and tests—not generic sign-up or unreviewed placeholders.
+The designated account should land in a separate medical dashboard with only medical navigation, notes, quizzes, and progress—not the general Qudratak aptitude shell. Use the doctor-specific form of address in its welcome and OTP messages.
 
-**How to apply:** Keep the allowlisted phone server-side, verify ownership before creating the account, grant portal access only to that account, and build medical learning content in reviewed stages.
+**Why:** The user wants a unique private account and a complete, respectful, separate medical learning experience—not general aptitude pages or unreviewed placeholders.
+
+**How to apply:** Keep the allowlisted phone server-side, verify ownership before creating the account, route that account into its medical dashboard after login or registration, and build reviewed course materials in stages.

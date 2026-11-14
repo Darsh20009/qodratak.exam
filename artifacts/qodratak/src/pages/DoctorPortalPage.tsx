@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocation, useSearch } from "wouter";
 import {
   useGetDoctorPortal,
   getGetDoctorPortalQueryKey,
@@ -11,9 +12,11 @@ import {
 import type { DoctorPortalQuizResult } from "@workspace/api-client-react";
 import {
   ArrowLeft,
+  BarChart3,
   BookOpen,
   Check,
   CheckCircle2,
+  ClipboardCheck,
   ChevronDown,
   ChevronLeft,
   Clock3,
@@ -21,9 +24,11 @@ import {
   ExternalLink,
   FileText,
   GraduationCap,
+  House,
   LockKeyhole,
   RefreshCw,
   ShieldCheck,
+  Stethoscope,
   X,
 } from "lucide-react";
 
@@ -31,6 +36,23 @@ const doctorThemeStyle = {
   "--doctor-teal": "164 32% 31%",
   "--doctor-lime": "76 48% 76%",
 } as CSSProperties;
+
+const doctorViews = [
+  { id: "dashboard", label: "لوحة التحكم", icon: House },
+  { id: "curriculum", label: "المقررات الطبية", icon: Stethoscope },
+  { id: "notes", label: "ملفات الشرح", icon: FileDown },
+  { id: "tests", label: "الاختبارات", icon: ClipboardCheck },
+  { id: "progress", label: "تقدمي", icon: BarChart3 },
+] as const;
+
+type DoctorView = (typeof doctorViews)[number]["id"];
+
+function readDoctorView(search: string): DoctorView {
+  const requested = new URLSearchParams(search).get("view");
+  return doctorViews.some((view) => view.id === requested)
+    ? (requested as DoctorView)
+    : "dashboard";
+}
 
 function errorStatus(error: unknown) {
   if (error && typeof error === "object" && "status" in error) {
@@ -80,17 +102,27 @@ function downloadLessonNotes(lesson: {
 }
 
 export default function DoctorPortalPage() {
+  const [, setLocation] = useLocation();
+  const search = useSearch();
   const queryClient = useQueryClient();
   const portalQuery = useGetDoctorPortal({
     query: { queryKey: getGetDoctorPortalQueryKey(), retry: false },
   });
   const updateProgress = useUpdateDoctorPortalLessonProgress();
   const submitQuiz = useSubmitDoctorPortalQuiz();
-  const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(
+    () => new URLSearchParams(search).get("lesson"),
+  );
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [quizOutcome, setQuizOutcome] = useState<DoctorPortalQuizResult | null>(null);
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
   const [welcomeOpen, setWelcomeOpen] = useState(true);
+  const activeView = readDoctorView(search);
+  const requestedLessonId = new URLSearchParams(search).get("lesson");
+
+  useEffect(() => {
+    if (requestedLessonId) setActiveLessonId(requestedLessonId);
+  }, [requestedLessonId]);
 
   const portal = portalQuery.data;
   const lessonIndex = useMemo(
@@ -114,12 +146,42 @@ export default function DoctorPortalPage() {
   const answeredCount = currentLesson
     ? currentLesson.questions.filter((question) => answers[question.id] !== undefined).length
     : 0;
+  const quizResults = portal?.progress.quizResults ?? [];
+  const averageQuizPercent = quizResults.length
+    ? Math.round(
+        quizResults.reduce(
+          (sum, result) => sum + (result.total ? (result.score / result.total) * 100 : 0),
+          0,
+        ) / quizResults.length,
+      )
+    : null;
+
+  const navigateDoctorView = (view: DoctorView, lessonId?: string) => {
+    const params = new URLSearchParams();
+    if (view !== "dashboard") params.set("view", view);
+    if (lessonId) params.set("lesson", lessonId);
+    const query = params.toString();
+    setLocation(query ? `/doctor-hana?${query}` : "/doctor-hana");
+    if (lessonId) setActiveLessonId(lessonId);
+  };
 
   const selectLesson = (lessonId: string) => {
     setActiveLessonId(lessonId);
     setAnswers({});
     setQuizOutcome(null);
-    document.getElementById("doctor-lesson-content")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    navigateDoctorView("curriculum", lessonId);
+    window.setTimeout(() => {
+      document.getElementById("doctor-lesson-content")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 180);
+  };
+
+  const openLessonQuiz = (lessonId: string) => {
+    setAnswers({});
+    setQuizOutcome(null);
+    navigateDoctorView("curriculum", lessonId);
+    window.setTimeout(() => {
+      document.getElementById("doctor-quiz")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 180);
   };
 
   const saveCompletion = (completed: boolean) => {
@@ -235,6 +297,225 @@ export default function DoctorPortalPage() {
           </div>
         </header>
 
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
+          <aside className="rounded-[1.6rem] border border-border bg-card p-3 sm:p-4 lg:sticky lg:top-5" data-testid="doctor-dashboard-navigation">
+            <div className="mb-3 hidden items-center gap-3 rounded-2xl bg-[hsl(var(--doctor-teal)/.07)] p-3 lg:flex">
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-[hsl(var(--doctor-teal))] text-white">
+                <Stethoscope size={19} />
+              </div>
+              <div>
+                <p className="text-sm font-extrabold text-foreground">دكتورة هنا</p>
+                <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">مساحة الطب البشري</p>
+              </div>
+            </div>
+            <nav aria-label="صفحات مساحة الطب" className="flex gap-2 overflow-x-auto lg:flex-col">
+              {doctorViews.map(({ id, label, icon: Icon }) => {
+                const selected = activeView === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => navigateDoctorView(id)}
+                    aria-current={selected ? "page" : undefined}
+                    data-testid={`doctor-nav-${id}`}
+                    className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors lg:w-full ${selected ? "bg-[hsl(var(--doctor-teal))] text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+                  >
+                    <Icon size={17} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
+
+          <div className="min-w-0 space-y-6">
+            {activeView === "dashboard" && (
+              <section className="space-y-5" data-testid="doctor-dashboard-home">
+                <div
+                  className="relative overflow-hidden rounded-[2rem] px-6 py-8 text-white shadow-sm sm:px-9 sm:py-10"
+                  style={{ background: "linear-gradient(125deg, hsl(164 32% 19%), hsl(164 32% 29%) 58%, hsl(168 36% 37%))" }}
+                >
+                  <div className="pointer-events-none absolute -left-16 -top-24 h-72 w-72 rounded-full border border-white/10" aria-hidden="true">
+                    <div className="absolute inset-8 rounded-full border border-white/10" />
+                    <div className="absolute inset-16 rounded-full border border-white/10" />
+                  </div>
+                  <div className="relative max-w-2xl">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold">
+                      <Stethoscope size={15} /> لوحة دكتورة هنا
+                    </span>
+                    <h1 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">لوحتك الطبية</h1>
+                    <p className="mt-3 max-w-xl text-sm leading-7 text-white/80 sm:text-base">
+                      مساحة مستقلة لمقررات الطب، ملفات الشرح، الاختبارات، ومتابعة تقدمك.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => navigateDoctorView("curriculum")}
+                      data-testid="button-dashboard-curriculum"
+                      className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[hsl(var(--doctor-lime))] px-4 text-sm font-extrabold text-[hsl(164_32%_18%)] transition-transform hover:-translate-y-0.5"
+                    >
+                      متابعة المقررات <ArrowLeft size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  <article className="rounded-2xl border border-border bg-card p-4">
+                    <p className="text-xs font-bold text-muted-foreground">الدروس المكتملة</p>
+                    <p className="mt-2 text-2xl font-black text-foreground">{completedCount}<span className="ms-1 text-sm font-semibold text-muted-foreground">/ {totalLessons}</span></p>
+                  </article>
+                  <article className="rounded-2xl border border-border bg-card p-4">
+                    <p className="text-xs font-bold text-muted-foreground">محاولات الاختبار</p>
+                    <p className="mt-2 text-2xl font-black text-foreground">{quizResults.length}</p>
+                  </article>
+                  <article className="rounded-2xl border border-border bg-card p-4">
+                    <p className="text-xs font-bold text-muted-foreground">متوسط نتائجك</p>
+                    <p className="mt-2 text-2xl font-black text-foreground">{averageQuizPercent === null ? "—" : `${averageQuizPercent}%`}</p>
+                  </article>
+                  <article className="rounded-2xl border border-border bg-card p-4">
+                    <p className="text-xs font-bold text-muted-foreground">إنجاز المسار الحالي</p>
+                    <p className="mt-2 text-2xl font-black text-foreground">{completionPercent}%</p>
+                  </article>
+                </div>
+
+                <div className="grid gap-4 xl:grid-cols-2">
+                  <article className="rounded-[1.6rem] border border-border bg-card p-5 sm:p-6">
+                    <div className="flex items-start gap-3">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[hsl(var(--doctor-teal)/.09)] text-[hsl(var(--doctor-teal))]"><BookOpen size={19} /></div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-muted-foreground">واصلي من حيث توقفتِ</p>
+                        <h2 className="mt-1 text-lg font-extrabold text-foreground">{currentLesson?.title ?? "ابدئي أول درس"}</h2>
+                        <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">{currentLesson?.summary ?? "افتحي المقررات الطبية لبدء رحلتك."}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => currentLesson && selectLesson(currentLesson.id)}
+                      data-testid="button-dashboard-resume-lesson"
+                      className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-[hsl(var(--doctor-teal))] px-4 text-sm font-bold text-white"
+                    >
+                      متابعة الدرس <ArrowLeft size={15} />
+                    </button>
+                  </article>
+                  <article className="rounded-[1.6rem] border border-border bg-card p-5 sm:p-6">
+                    <div className="flex items-start gap-3">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[hsl(var(--doctor-lime)/.28)] text-[hsl(var(--doctor-teal))]"><ClipboardCheck size={19} /></div>
+                      <div>
+                        <p className="text-xs font-bold text-muted-foreground">مراجعة سريعة</p>
+                        <h2 className="mt-1 text-lg font-extrabold text-foreground">اختباراتك الطبية</h2>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">اختاري درسًا وابدئي أسئلته، وستُحفظ نتيجتك في صفحة التقدم.</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigateDoctorView("tests")}
+                      data-testid="button-dashboard-tests"
+                      className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm font-bold text-foreground hover:bg-muted"
+                    >
+                      عرض الاختبارات <ArrowLeft size={15} />
+                    </button>
+                  </article>
+                </div>
+              </section>
+            )}
+
+            {activeView === "notes" && (
+              <section className="space-y-4" data-testid="doctor-notes-page">
+                <header className="rounded-[1.6rem] border border-border bg-card p-5 sm:p-7">
+                  <p className="text-xs font-extrabold tracking-wider text-[hsl(var(--doctor-teal))]">مكتبة دكتورة هنا</p>
+                  <h1 className="mt-2 text-2xl font-black text-foreground">ملفات الشرح</h1>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">نزّلي شرح أي درس للمراجعة دون اتصال، مع مراجع الدرس.</p>
+                </header>
+                <div className="grid gap-3 xl:grid-cols-2">
+                  {lessonIndex.map((lesson) => {
+                    const module = portal.course.modules.find((item) => item.lessons.some((entry) => entry.id === lesson.id));
+                    return (
+                      <article key={lesson.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold text-[hsl(var(--doctor-teal))]">{module?.title}</p>
+                          <h2 className="mt-1 text-base font-extrabold text-foreground">{lesson.title}</h2>
+                          <p className="mt-1 line-clamp-2 text-xs leading-6 text-muted-foreground">{lesson.summary}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => downloadLessonNotes(lesson)}
+                          data-testid={`button-notes-download-${lesson.id}`}
+                          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-border px-3 text-xs font-bold text-foreground hover:bg-muted"
+                        >
+                          <FileDown size={15} /> تنزيل الشرح
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {activeView === "tests" && (
+              <section className="space-y-4" data-testid="doctor-tests-page">
+                <header className="rounded-[1.6rem] border border-border bg-card p-5 sm:p-7">
+                  <p className="text-xs font-extrabold tracking-wider text-[hsl(var(--doctor-teal))]">تقييم الفهم</p>
+                  <h1 className="mt-2 text-2xl font-black text-foreground">الاختبارات الطبية</h1>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">اختبارات قصيرة مرتبطة بكل درس. تظهر الإجابات والتفسير بعد الإرسال.</p>
+                </header>
+                <div className="space-y-3">
+                  {lessonIndex.map((lesson) => {
+                    const attempts = quizResults.filter((result) => result.lessonId === lesson.id);
+                    const latest = attempts[attempts.length - 1];
+                    return (
+                      <article key={lesson.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5">
+                        <div>
+                          <h2 className="font-extrabold text-foreground">{lesson.title}</h2>
+                          <p className="mt-1 text-xs text-muted-foreground">{lesson.questions.length} أسئلة · {latest ? `آخر نتيجة ${latest.score} من ${latest.total}` : "لم يُجرَ بعد"}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openLessonQuiz(lesson.id)}
+                          data-testid={`button-open-quiz-${lesson.id}`}
+                          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[hsl(var(--doctor-teal))] px-4 text-xs font-bold text-white"
+                        >
+                          ابدئي الاختبار <ArrowLeft size={15} />
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {activeView === "progress" && (
+              <section className="space-y-4" data-testid="doctor-progress-page">
+                <header className="rounded-[1.6rem] border border-border bg-card p-5 sm:p-7">
+                  <p className="text-xs font-extrabold tracking-wider text-[hsl(var(--doctor-teal))]">متابعة تعلّمك</p>
+                  <h1 className="mt-2 text-2xl font-black text-foreground">تقدم دكتورة هنا</h1>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">ملخص محفوظ للدروس التي أنهيتِها ونتائج اختباراتك.</p>
+                </header>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">الدروس المكتملة</p><p className="mt-2 text-2xl font-black text-foreground">{completedCount} / {totalLessons}</p></article>
+                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">الاختبارات المنجزة</p><p className="mt-2 text-2xl font-black text-foreground">{quizResults.length}</p></article>
+                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">متوسط النتائج</p><p className="mt-2 text-2xl font-black text-foreground">{averageQuizPercent === null ? "لا توجد نتيجة بعد" : `${averageQuizPercent}%`}</p></article>
+                </div>
+                <div className="space-y-3">
+                  {portal.course.modules.map((module) => {
+                    const done = module.lessons.filter((lesson) => completedIds.includes(lesson.id)).length;
+                    const percent = module.lessons.length ? Math.round((done / module.lessons.length) * 100) : 0;
+                    return (
+                      <article key={module.id} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+                        <div className="flex items-center justify-between gap-3">
+                          <h2 className="font-extrabold text-foreground">{module.title}</h2>
+                          <span className="text-xs font-bold text-muted-foreground">{done} / {module.lessons.length}</span>
+                        </div>
+                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`إنجاز ${module.title}`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+                          <div className="h-full rounded-full bg-[hsl(var(--doctor-teal))] transition-all" style={{ width: `${percent}%` }} />
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {activeView === "curriculum" && (
+              <>
         <section className="relative mt-5 overflow-hidden rounded-[2rem] px-6 py-8 text-white sm:px-10 sm:py-10"
           style={{ background: "linear-gradient(122deg, hsl(164 32% 24%), hsl(168 36% 35%) 58%, hsl(177 31% 40%))" }}
           data-testid="content-course-overview">
@@ -244,7 +525,7 @@ export default function DoctorPortalPage() {
           </div>
           <div className="relative z-10 max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white/90">
-              <GraduationCap size={15} /> مسار تأسيسي · خطوة بخطوة
+              <GraduationCap size={15} /> الطب البشري · خطوة بخطوة
             </div>
             <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl" data-testid="text-course-title">
               {portal.course.title}
@@ -397,7 +678,7 @@ export default function DoctorPortalPage() {
                 </article>
 
                 {currentLesson.questions.length > 0 && (
-                  <section className="mt-5 rounded-[1.7rem] border border-border bg-card p-5 sm:p-8" data-testid={`content-quiz-${currentLesson.id}`}>
+                  <section id="doctor-quiz" className="mt-5 scroll-mt-5 rounded-[1.7rem] border border-border bg-card p-5 sm:p-8" data-testid={`content-quiz-${currentLesson.id}`}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="text-[11px] font-extrabold tracking-[.12em] text-[hsl(var(--doctor-teal))]">تثبيت الفهم</p>
@@ -478,6 +759,10 @@ export default function DoctorPortalPage() {
                 <BookOpen className="mx-auto text-[hsl(var(--doctor-teal))]" size={26} />
                 <p className="mt-3 text-sm font-bold text-foreground">لا توجد دروس في هذا المسار حتى الآن.</p>
               </div>
+            )}
+          </div>
+        </div>
+              </>
             )}
           </div>
         </div>

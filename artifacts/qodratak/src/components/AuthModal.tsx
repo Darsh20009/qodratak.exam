@@ -205,14 +205,15 @@ export function AuthModal({ open, mode, onClose, onModeChange }: { open: boolean
           : user.role === "teacher" ? "/teacher"
             : user.role === "system_admin" || user.role === "support_admin" ? "/admin/dashboard"
               : "/";
-    let destination = returnPath || roleDestination;
-    if (!returnPath && ["student", "teacher", "parent"].includes(String(user.role))) {
+    let doctorPortalEnabled = false;
+    if (["student", "teacher", "parent"].includes(String(user.role))) {
       try {
-        if ((await getDoctorPortalAccess()).enabled) destination = "/doctor-hana";
+        doctorPortalEnabled = (await getDoctorPortalAccess()).enabled;
       } catch {
         // A temporary access-check failure must not block ordinary sign-in.
       }
     }
+    const destination = doctorPortalEnabled ? "/doctor-hana" : returnPath || roleDestination;
     onClose();
     setLocation(destination);
   };
