@@ -11,7 +11,14 @@ import {
 } from "@workspace/api-client-react";
 import type { DoctorPortalQuizResult } from "@workspace/api-client-react";
 import {
+  doctorPortalEnglish,
+  getEnglishLesson,
+  getEnglishModule,
+  type DoctorPortalLanguage,
+} from "./doctorPortalEnglish";
+import {
   ArrowLeft,
+  ArrowRight,
   BarChart3,
   BookOpen,
   Check,
@@ -37,12 +44,108 @@ const doctorThemeStyle = {
   "--doctor-lime": "76 48% 76%",
 } as CSSProperties;
 
+const doctorPortalArabicUi: Record<keyof typeof doctorPortalEnglish.ui, string> = {
+  pageTitle: "مساحة الطب لدكتورة هنا",
+  pageSubtitle: "رحلتك في تعلّم الطب",
+  privateSpace: "مساحة خاصة",
+  navDashboard: "لوحة التحكم",
+  navCurriculum: "المقررات الطبية",
+  navNotes: "ملفات الشرح",
+  navTests: "الاختبارات",
+  navProgress: "تقدمي",
+  navLabel: "صفحات التعلّم الطبي",
+  dashboardBadge: "لوحة دكتورة هنا",
+  dashboardTitle: "لوحتك الطبية",
+  dashboardDescription: "مساحتك الخاصة لمقررات الطب وملفات الشرح والاختبارات ومتابعة التقدم.",
+  dashboardCurriculum: "استكشفي المقررات",
+  completedLessons: "الدروس المكتملة",
+  quizAttempts: "محاولات الاختبار",
+  averageScore: "متوسط النتائج",
+  currentProgress: "إنجاز المسار الحالي",
+  resumeLabel: "واصلي من حيث توقفتِ",
+  startFirstLesson: "ابدئي أول درس",
+  openCurriculum: "افتحي المقررات الطبية لبدء رحلتك.",
+  resumeLesson: "متابعة الدرس",
+  quickReview: "مراجعة سريعة",
+  yourQuizzes: "اختباراتك الطبية",
+  quizOverview: "اختاري درسًا وابدئي أسئلته، وستُحفظ نتيجتك في صفحة التقدم.",
+  showQuizzes: "عرض الاختبارات",
+  notesEyebrow: "مكتبة دكتورة هنا",
+  notesTitle: "ملفات الشرح",
+  notesDescription: "نزّلي شرح أي درس للمراجعة دون اتصال، مع مراجع الدرس.",
+  downloadNotes: "تحميل الشرح",
+  downloadLessonAria: "تحميل ملف شرح",
+  testsEyebrow: "تقييم الفهم",
+  testsTitle: "الاختبارات الطبية",
+  testsDescription: "اختبارات قصيرة مرتبطة بكل درس. تظهر الإجابات والتفسير بعد الإرسال.",
+  questions: "أسئلة",
+  lastScore: "آخر نتيجة",
+  notAttempted: "لم يُجرَ بعد",
+  startQuiz: "ابدئي الاختبار",
+  progressEyebrow: "متابعة تعلّمك",
+  progressTitle: "تقدم دكتورة هنا",
+  progressDescription: "ملخص محفوظ للدروس التي أنهيتِها ونتائج اختباراتك.",
+  completed: "مكتملة",
+  noResults: "لا توجد نتيجة بعد",
+  courseBadge: "الطب البشري · خطوة بخطوة",
+  courseProgress: "دروس مكتملة",
+  pathPercent: "من المسار",
+  progressBarLabel: "نسبة إنجاز المسار",
+  learningMap: "خريطة التعلّم",
+  whereToStart: "من أين نبدأ؟",
+  lessons: "دروس",
+  safeSpace: "مساحة آمنة للتعلّم",
+  takeYourTime: "ابدئي من الأساس، وخذي وقتك. كل درس يبني على ما قبله.",
+  minutes: "دقائق",
+  references: "مراجع للتوسّع",
+  license: "الترخيص",
+  lessonCompleteQuestion: "أنهيتِ هذا الدرس؟",
+  progressUpdate: "يمكنك تحديث تقدمك في أي وقت.",
+  markComplete: "تحديد كمكتمل",
+  undoComplete: "تم إكمال الدرس · تراجع",
+  progressSaveError: "لم يُحفظ التقدم. حاولي مرة أخرى.",
+  progressSaved: "تم حفظ تقدمك.",
+  quizSection: "تثبيت الفهم",
+  reviewQuestions: "أسئلة مراجعة قصيرة",
+  quizDirections: "اختاري إجابة لكل سؤال، ثم أرسليها لتصحيحها.",
+  answered: "أُجيب عنها",
+  result: "نتيجتك",
+  previousAttempt: "آخر محاولة",
+  correctAnswersAfterSubmit: "الإجابات الصحيحة تظهر بعد الإرسال فقط.",
+  retake: "محاولة جديدة",
+  submitAnswers: "إرسال الإجابات",
+  grading: "جارٍ التصحيح…",
+  quizError: "تعذّر إرسال الإجابات. تحققي من الاتصال ثم حاولي مجددًا.",
+  noLessons: "لا توجد دروس في هذا المسار حتى الآن.",
+  quizSaved: "تم حفظ نتيجة المحاولة.",
+  sidebarDoctor: "دكتورة هنا",
+  disclaimerTitle: "تنويه مهم",
+  disclaimer: "هذه مواد دراسية للتعلّم فقط، وليست رعايةً للمرضى.",
+  welcomeEyebrow: "مساحتك الخاصة · بداية جديدة",
+  welcomeTitle: "مرحبًا دكتورة هنا",
+  welcomeDescription: "سعداء بعودتكِ. مساحتك جاهزة لتكملي رحلتك الطبية خطوةً خطوة، من البداية وبالسرعة التي تناسبك.",
+  enterPortal: "ادخلي إلى مساحتك",
+  closeWelcome: "إغلاق رسالة الترحيب",
+  switchToArabic: "العربية",
+  switchToEnglish: "English",
+  switchLanguage: "تغيير اللغة",
+  accessPrivateTitle: "هذه المساحة خاصة",
+  accessPrivateDescription: "لا يتوفر لهذا الحساب إذن الوصول إلى هذه المساحة.",
+  serviceUnavailableTitle: "المساحة غير مهيأة بعد",
+  serviceUnavailableDescription: "خدمة التعلّم غير متاحة الآن. يمكنك المحاولة مرة أخرى بعد قليل.",
+  portalErrorTitle: "تعذّر تحميل مساحة التعلّم",
+  portalErrorDescription: "حدثت مشكلة مؤقتة أثناء الاتصال. لم نعرض أي محتوى دراسي.",
+  personalLearning: "مساحة تعلّم شخصية",
+  retry: "إعادة المحاولة",
+  loading: "جارٍ تحميل لوحة الطب…",
+};
+
 const doctorViews = [
-  { id: "dashboard", label: "لوحة التحكم", icon: House },
-  { id: "curriculum", label: "المقررات الطبية", icon: Stethoscope },
-  { id: "notes", label: "ملفات الشرح", icon: FileDown },
-  { id: "tests", label: "الاختبارات", icon: ClipboardCheck },
-  { id: "progress", label: "تقدمي", icon: BarChart3 },
+  { id: "dashboard", labelKey: "navDashboard", icon: House },
+  { id: "curriculum", labelKey: "navCurriculum", icon: Stethoscope },
+  { id: "notes", labelKey: "navNotes", icon: FileDown },
+  { id: "tests", labelKey: "navTests", icon: ClipboardCheck },
+  { id: "progress", labelKey: "navProgress", icon: BarChart3 },
 ] as const;
 
 type DoctorView = (typeof doctorViews)[number]["id"];
@@ -52,6 +155,15 @@ function readDoctorView(search: string): DoctorView {
   return doctorViews.some((view) => view.id === requested)
     ? (requested as DoctorView)
     : "dashboard";
+}
+
+function readSavedDoctorLanguage(): DoctorPortalLanguage {
+  if (typeof window === "undefined") return "ar";
+  try {
+    return window.localStorage.getItem("doctor-hana-language") === "en" ? "en" : "ar";
+  } catch {
+    return "ar";
+  }
 }
 
 function errorStatus(error: unknown) {
@@ -67,26 +179,32 @@ function downloadLessonNotes(lesson: {
   summary: string;
   sections: { heading: string; body: string }[];
   references: { title: string; url: string; license: string }[];
-}) {
+}, language: DoctorPortalLanguage) {
+  const translated = language === "en" ? getEnglishLesson(lesson.id) : undefined;
+  const title = translated?.title ?? lesson.title;
+  const summary = translated?.summary ?? lesson.summary;
+  const sections = translated?.sections ?? lesson.sections;
   const lines = [
-    "ملف شرح تأسيسي — مساحة دكتورة هنا",
-    `الدرس: ${lesson.title}`,
+    language === "en" ? "Study notes — Dr. Hana's medical space" : "ملف شرح — مساحة دكتورة هنا",
+    `${language === "en" ? "Lesson" : "الدرس"}: ${title}`,
     "",
-    lesson.summary,
+    summary,
     "",
-    ...lesson.sections.flatMap((section) => [
+    ...sections.flatMap((section) => [
       section.heading,
       section.body,
       "",
     ]),
-    "للتوسع والمراجعة:",
+    language === "en" ? "Further reading:" : "للتوسع والمراجعة:",
     ...lesson.references.flatMap((reference) => [
       `- ${reference.title}`,
       `  ${reference.url}`,
-      `  الترخيص: ${reference.license}`,
+      `  ${language === "en" ? "License" : "الترخيص"}: ${language === "en" ? "Check the book page for attribution and sharing terms." : reference.license}`,
     ]),
     "",
-    "هذه مادة تعليمية للمذاكرة، وليست تشخيصًا أو إرشادًا لعلاج المرضى.",
+    language === "en"
+      ? "Educational study material only; not diagnosis, medical advice, or patient care."
+      : "هذه مادة تعليمية للمذاكرة، وليست تشخيصًا أو إرشادًا لعلاج المرضى.",
   ];
   const blob = new Blob([`\uFEFF${lines.join("\n")}`], {
     type: "text/plain;charset=utf-8",
@@ -94,7 +212,7 @@ function downloadLessonNotes(lesson: {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `doctor-hana-${lesson.id}-notes.txt`;
+  anchor.download = `doctor-hana-${lesson.id}-${language}-notes.txt`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
@@ -104,6 +222,10 @@ function downloadLessonNotes(lesson: {
 export default function DoctorPortalPage() {
   const [, setLocation] = useLocation();
   const search = useSearch();
+  const [language, setLanguage] = useState<DoctorPortalLanguage>(readSavedDoctorLanguage);
+  const copy = language === "en" ? doctorPortalEnglish.ui : doctorPortalArabicUi;
+  const direction = language === "en" ? "ltr" : "rtl";
+  const DirectionArrow = language === "en" ? ArrowRight : ArrowLeft;
   const queryClient = useQueryClient();
   const portalQuery = useGetDoctorPortal({
     query: { queryKey: getGetDoctorPortalQueryKey(), retry: false },
@@ -119,6 +241,14 @@ export default function DoctorPortalPage() {
   const [welcomeOpen, setWelcomeOpen] = useState(true);
   const activeView = readDoctorView(search);
   const requestedLessonId = new URLSearchParams(search).get("lesson");
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("doctor-hana-language", language);
+    } catch {
+      // Keep the selected language for this visit even if storage is unavailable.
+    }
+  }, [language]);
 
   useEffect(() => {
     if (requestedLessonId) setActiveLessonId(requestedLessonId);
@@ -155,6 +285,16 @@ export default function DoctorPortalPage() {
         ) / quizResults.length,
       )
     : null;
+  const moduleTitle = (module: { id: string; title: string }) =>
+    language === "en" ? getEnglishModule(module.id)?.title ?? module.title : module.title;
+  const lessonTitle = (lesson: { id: string; title: string }) =>
+    language === "en" ? getEnglishLesson(lesson.id)?.title ?? lesson.title : lesson.title;
+  const lessonSummary = (lesson: { id: string; summary: string }) =>
+    language === "en" ? getEnglishLesson(lesson.id)?.summary ?? lesson.summary : lesson.summary;
+  const lessonSections = (lesson: { id: string; sections: { heading: string; body: string }[] }) =>
+    language === "en" ? getEnglishLesson(lesson.id)?.sections ?? lesson.sections : lesson.sections;
+  const questionTranslation = (lessonId: string, questionId: string) =>
+    language === "en" ? getEnglishLesson(lessonId)?.questions[questionId] : undefined;
 
   const navigateDoctorView = (view: DoctorView, lessonId?: string) => {
     const params = new URLSearchParams();
@@ -226,7 +366,13 @@ export default function DoctorPortalPage() {
 
   if (portalQuery.isLoading) {
     return (
-      <div className="doctor-portal min-h-[100dvh] px-4 py-8 sm:px-8" style={doctorThemeStyle} dir="rtl" data-testid="status-portal-loading">
+      <div className="doctor-portal min-h-[100dvh] px-4 py-8 sm:px-8" style={doctorThemeStyle} dir={direction} lang={language} data-testid="status-portal-loading">
+        <div className="mx-auto flex max-w-6xl justify-between gap-4">
+          <p className="text-sm font-semibold text-muted-foreground">{copy.loading}</p>
+          <button type="button" onClick={() => setLanguage(language === "ar" ? "en" : "ar")} className="min-h-10 rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground">
+            {language === "ar" ? copy.switchToEnglish : copy.switchToArabic}
+          </button>
+        </div>
         <div className="mx-auto max-w-6xl animate-pulse">
           <div className="h-6 w-40 rounded-full bg-muted" />
           <div className="mt-8 h-48 rounded-[2rem] bg-muted" />
@@ -243,32 +389,35 @@ export default function DoctorPortalPage() {
     const denied = errorCode === 403 || errorCode === 404;
     const unavailable = errorCode === 503;
     return (
-      <main className="doctor-portal flex min-h-[100dvh] items-center justify-center px-5 py-12" style={doctorThemeStyle} dir="rtl">
+      <main className="doctor-portal flex min-h-[100dvh] flex-col items-center justify-center px-5 py-12" style={doctorThemeStyle} dir={direction} lang={language}>
+        <button type="button" onClick={() => setLanguage(language === "ar" ? "en" : "ar")} className="mb-5 min-h-10 rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground">
+          {language === "ar" ? copy.switchToEnglish : copy.switchToArabic}
+        </button>
         <section className="w-full max-w-lg rounded-[2rem] border border-border bg-card p-8 text-center shadow-sm sm:p-10"
           data-testid={denied ? "status-access-denied" : unavailable ? "status-service-unavailable" : "status-portal-error"}>
           <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[hsl(var(--doctor-teal)/.1)] text-[hsl(var(--doctor-teal))]">
             {denied ? <LockKeyhole size={24} /> : <RefreshCw size={24} />}
           </div>
-          <p className="mt-6 text-xs font-bold tracking-[.16em] text-[hsl(var(--doctor-teal))]">مساحة تعلّم شخصية</p>
+          <p className="mt-6 text-xs font-bold tracking-[.16em] text-[hsl(var(--doctor-teal))]">{copy.personalLearning}</p>
           <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-foreground">
-            {denied ? "هذه المساحة خاصة" : unavailable ? "المساحة غير مهيأة بعد" : "تعذّر تحميل مساحة التعلّم"}
+            {denied ? copy.accessPrivateTitle : unavailable ? copy.serviceUnavailableTitle : copy.portalErrorTitle}
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-7 text-muted-foreground" data-testid="text-portal-error">
             {denied
-              ? "لا يتوفر لهذا الحساب إذن الوصول إلى هذه المساحة."
+              ? copy.accessPrivateDescription
               : unavailable
-                ? "خدمة التعلّم غير متاحة الآن. يمكنك المحاولة مرة أخرى بعد قليل."
-                : "حدثت مشكلة مؤقتة أثناء الاتصال. لم نعرض أي محتوى دراسي."}
+                ? copy.serviceUnavailableDescription
+                : copy.portalErrorDescription}
           </p>
           {!denied && (
             <button type="button" onClick={() => void portalQuery.refetch()}
               data-testid="button-retry-portal"
               className="mt-7 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[hsl(var(--doctor-teal))] px-5 text-sm font-bold text-white transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--doctor-teal))]">
-              <RefreshCw size={16} /> إعادة المحاولة
+              <RefreshCw size={16} /> {copy.retry}
             </button>
           )}
           <p className="mt-8 border-t border-border pt-5 text-xs leading-6 text-muted-foreground">
-            هذه مساحة تعليمية خاصة، وليست أداة تشخيص أو رعاية طبية.
+            {copy.disclaimer}
           </p>
         </section>
       </main>
@@ -279,7 +428,7 @@ export default function DoctorPortalPage() {
   if (!portal) return null;
 
   return (
-    <main className="doctor-portal min-h-[100dvh] pb-12" style={doctorThemeStyle} dir="rtl" data-testid="doctor-portal-content">
+    <main className="doctor-portal min-h-[100dvh] pb-12" style={doctorThemeStyle} dir={direction} lang={language} data-testid="doctor-portal-content">
       <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-7 lg:px-10">
         <header className="flex items-center justify-between gap-4 py-2">
           <div className="flex items-center gap-3">
@@ -287,13 +436,24 @@ export default function DoctorPortalPage() {
               <BookOpen size={19} strokeWidth={2.2} />
             </div>
             <div>
-               <p className="text-sm font-extrabold tracking-tight text-foreground">مساحة دكتورة هنا</p>
-              <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">تعلّمك يبدأ من الأساس</p>
+               <p className="text-sm font-extrabold tracking-tight text-foreground">{copy.pageTitle}</p>
+              <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">{copy.pageSubtitle}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground" data-testid="status-private-learning">
-            <ShieldCheck size={15} className="text-[hsl(var(--doctor-teal))]" />
-            مساحة خاصة
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLanguage(language === "ar" ? "en" : "ar")}
+              aria-label={copy.switchLanguage}
+              data-testid="button-doctor-language"
+              className="min-h-10 rounded-xl border border-border bg-card px-3 text-sm font-extrabold text-foreground transition-colors hover:bg-muted"
+            >
+              {language === "ar" ? copy.switchToEnglish : copy.switchToArabic}
+            </button>
+            <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground" data-testid="status-private-learning">
+              <ShieldCheck size={15} className="text-[hsl(var(--doctor-teal))]" />
+              {copy.privateSpace}
+            </div>
           </div>
         </header>
 
@@ -304,12 +464,12 @@ export default function DoctorPortalPage() {
                 <Stethoscope size={19} />
               </div>
               <div>
-                <p className="text-sm font-extrabold text-foreground">دكتورة هنا</p>
-                <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">مساحة الطب البشري</p>
+                <p className="text-sm font-extrabold text-foreground">{copy.sidebarDoctor}</p>
+                <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">{copy.privateSpace}</p>
               </div>
             </div>
-            <nav aria-label="صفحات مساحة الطب" className="flex gap-2 overflow-x-auto lg:flex-col">
-              {doctorViews.map(({ id, label, icon: Icon }) => {
+            <nav aria-label={copy.navLabel} className="flex gap-2 overflow-x-auto lg:flex-col">
+              {doctorViews.map(({ id, labelKey, icon: Icon }) => {
                 const selected = activeView === id;
                 return (
                   <button
@@ -321,7 +481,7 @@ export default function DoctorPortalPage() {
                     className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors lg:w-full ${selected ? "bg-[hsl(var(--doctor-teal))] text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
                   >
                     <Icon size={17} aria-hidden="true" />
-                    <span>{label}</span>
+                    <span>{copy[labelKey]}</span>
                   </button>
                 );
               })}
@@ -341,11 +501,11 @@ export default function DoctorPortalPage() {
                   </div>
                   <div className="relative max-w-2xl">
                     <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold">
-                      <Stethoscope size={15} /> لوحة دكتورة هنا
+                      <Stethoscope size={15} /> {copy.dashboardBadge}
                     </span>
-                    <h1 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">لوحتك الطبية</h1>
+                    <h1 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">{copy.dashboardTitle}</h1>
                     <p className="mt-3 max-w-xl text-sm leading-7 text-white/80 sm:text-base">
-                      مساحة مستقلة لمقررات الطب، ملفات الشرح، الاختبارات، ومتابعة تقدمك.
+                      {copy.dashboardDescription}
                     </p>
                     <button
                       type="button"
@@ -353,26 +513,26 @@ export default function DoctorPortalPage() {
                       data-testid="button-dashboard-curriculum"
                       className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[hsl(var(--doctor-lime))] px-4 text-sm font-extrabold text-[hsl(164_32%_18%)] transition-transform hover:-translate-y-0.5"
                     >
-                      متابعة المقررات <ArrowLeft size={16} />
+                      {copy.dashboardCurriculum} <DirectionArrow size={16} />
                     </button>
                   </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   <article className="rounded-2xl border border-border bg-card p-4">
-                    <p className="text-xs font-bold text-muted-foreground">الدروس المكتملة</p>
+                    <p className="text-xs font-bold text-muted-foreground">{copy.completedLessons}</p>
                     <p className="mt-2 text-2xl font-black text-foreground">{completedCount}<span className="ms-1 text-sm font-semibold text-muted-foreground">/ {totalLessons}</span></p>
                   </article>
                   <article className="rounded-2xl border border-border bg-card p-4">
-                    <p className="text-xs font-bold text-muted-foreground">محاولات الاختبار</p>
+                    <p className="text-xs font-bold text-muted-foreground">{copy.quizAttempts}</p>
                     <p className="mt-2 text-2xl font-black text-foreground">{quizResults.length}</p>
                   </article>
                   <article className="rounded-2xl border border-border bg-card p-4">
-                    <p className="text-xs font-bold text-muted-foreground">متوسط نتائجك</p>
+                    <p className="text-xs font-bold text-muted-foreground">{copy.averageScore}</p>
                     <p className="mt-2 text-2xl font-black text-foreground">{averageQuizPercent === null ? "—" : `${averageQuizPercent}%`}</p>
                   </article>
                   <article className="rounded-2xl border border-border bg-card p-4">
-                    <p className="text-xs font-bold text-muted-foreground">إنجاز المسار الحالي</p>
+                    <p className="text-xs font-bold text-muted-foreground">{copy.currentProgress}</p>
                     <p className="mt-2 text-2xl font-black text-foreground">{completionPercent}%</p>
                   </article>
                 </div>
@@ -382,9 +542,9 @@ export default function DoctorPortalPage() {
                     <div className="flex items-start gap-3">
                       <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[hsl(var(--doctor-teal)/.09)] text-[hsl(var(--doctor-teal))]"><BookOpen size={19} /></div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-muted-foreground">واصلي من حيث توقفتِ</p>
-                        <h2 className="mt-1 text-lg font-extrabold text-foreground">{currentLesson?.title ?? "ابدئي أول درس"}</h2>
-                        <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">{currentLesson?.summary ?? "افتحي المقررات الطبية لبدء رحلتك."}</p>
+                        <p className="text-xs font-bold text-muted-foreground">{copy.resumeLabel}</p>
+                        <h2 className="mt-1 text-lg font-extrabold text-foreground">{currentLesson ? lessonTitle(currentLesson) : copy.startFirstLesson}</h2>
+                        <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">{currentLesson ? lessonSummary(currentLesson) : copy.openCurriculum}</p>
                       </div>
                     </div>
                     <button
@@ -393,16 +553,16 @@ export default function DoctorPortalPage() {
                       data-testid="button-dashboard-resume-lesson"
                       className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-[hsl(var(--doctor-teal))] px-4 text-sm font-bold text-white"
                     >
-                      متابعة الدرس <ArrowLeft size={15} />
+                      {copy.resumeLesson} <DirectionArrow size={15} />
                     </button>
                   </article>
                   <article className="rounded-[1.6rem] border border-border bg-card p-5 sm:p-6">
                     <div className="flex items-start gap-3">
                       <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[hsl(var(--doctor-lime)/.28)] text-[hsl(var(--doctor-teal))]"><ClipboardCheck size={19} /></div>
                       <div>
-                        <p className="text-xs font-bold text-muted-foreground">مراجعة سريعة</p>
-                        <h2 className="mt-1 text-lg font-extrabold text-foreground">اختباراتك الطبية</h2>
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">اختاري درسًا وابدئي أسئلته، وستُحفظ نتيجتك في صفحة التقدم.</p>
+                        <p className="text-xs font-bold text-muted-foreground">{copy.quickReview}</p>
+                        <h2 className="mt-1 text-lg font-extrabold text-foreground">{copy.yourQuizzes}</h2>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.quizOverview}</p>
                       </div>
                     </div>
                     <button
@@ -411,7 +571,7 @@ export default function DoctorPortalPage() {
                       data-testid="button-dashboard-tests"
                       className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm font-bold text-foreground hover:bg-muted"
                     >
-                      عرض الاختبارات <ArrowLeft size={15} />
+                      {copy.showQuizzes} <DirectionArrow size={15} />
                     </button>
                   </article>
                 </div>
@@ -421,9 +581,9 @@ export default function DoctorPortalPage() {
             {activeView === "notes" && (
               <section className="space-y-4" data-testid="doctor-notes-page">
                 <header className="rounded-[1.6rem] border border-border bg-card p-5 sm:p-7">
-                  <p className="text-xs font-extrabold tracking-wider text-[hsl(var(--doctor-teal))]">مكتبة دكتورة هنا</p>
-                  <h1 className="mt-2 text-2xl font-black text-foreground">ملفات الشرح</h1>
-                  <p className="mt-2 text-sm leading-7 text-muted-foreground">نزّلي شرح أي درس للمراجعة دون اتصال، مع مراجع الدرس.</p>
+                  <p className="text-xs font-extrabold tracking-wider text-[hsl(var(--doctor-teal))]">{copy.notesEyebrow}</p>
+                  <h1 className="mt-2 text-2xl font-black text-foreground">{copy.notesTitle}</h1>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{copy.notesDescription}</p>
                 </header>
                 <div className="grid gap-3 xl:grid-cols-2">
                   {lessonIndex.map((lesson) => {
@@ -431,17 +591,17 @@ export default function DoctorPortalPage() {
                     return (
                       <article key={lesson.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5">
                         <div className="min-w-0">
-                          <p className="text-[11px] font-bold text-[hsl(var(--doctor-teal))]">{module?.title}</p>
-                          <h2 className="mt-1 text-base font-extrabold text-foreground">{lesson.title}</h2>
-                          <p className="mt-1 line-clamp-2 text-xs leading-6 text-muted-foreground">{lesson.summary}</p>
+                          <p className="text-[11px] font-bold text-[hsl(var(--doctor-teal))]">{module ? moduleTitle(module) : ""}</p>
+                          <h2 className="mt-1 text-base font-extrabold text-foreground">{lessonTitle(lesson)}</h2>
+                          <p className="mt-1 line-clamp-2 text-xs leading-6 text-muted-foreground">{lessonSummary(lesson)}</p>
                         </div>
                         <button
                           type="button"
-                          onClick={() => downloadLessonNotes(lesson)}
+                          onClick={() => downloadLessonNotes(lesson, language)}
                           data-testid={`button-notes-download-${lesson.id}`}
                           className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-border px-3 text-xs font-bold text-foreground hover:bg-muted"
                         >
-                          <FileDown size={15} /> تنزيل الشرح
+                          <FileDown size={15} /> {copy.downloadNotes}
                         </button>
                       </article>
                     );
@@ -453,9 +613,9 @@ export default function DoctorPortalPage() {
             {activeView === "tests" && (
               <section className="space-y-4" data-testid="doctor-tests-page">
                 <header className="rounded-[1.6rem] border border-border bg-card p-5 sm:p-7">
-                  <p className="text-xs font-extrabold tracking-wider text-[hsl(var(--doctor-teal))]">تقييم الفهم</p>
-                  <h1 className="mt-2 text-2xl font-black text-foreground">الاختبارات الطبية</h1>
-                  <p className="mt-2 text-sm leading-7 text-muted-foreground">اختبارات قصيرة مرتبطة بكل درس. تظهر الإجابات والتفسير بعد الإرسال.</p>
+                  <p className="text-xs font-extrabold tracking-wider text-[hsl(var(--doctor-teal))]">{copy.testsEyebrow}</p>
+                  <h1 className="mt-2 text-2xl font-black text-foreground">{copy.testsTitle}</h1>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{copy.testsDescription}</p>
                 </header>
                 <div className="space-y-3">
                   {lessonIndex.map((lesson) => {
@@ -464,8 +624,12 @@ export default function DoctorPortalPage() {
                     return (
                       <article key={lesson.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5">
                         <div>
-                          <h2 className="font-extrabold text-foreground">{lesson.title}</h2>
-                          <p className="mt-1 text-xs text-muted-foreground">{lesson.questions.length} أسئلة · {latest ? `آخر نتيجة ${latest.score} من ${latest.total}` : "لم يُجرَ بعد"}</p>
+                          <h2 className="font-extrabold text-foreground">{lessonTitle(lesson)}</h2>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {lesson.questions.length} {copy.questions} · {latest
+                              ? `${copy.lastScore} ${latest.score} ${language === "en" ? "of" : "من"} ${latest.total}`
+                              : copy.notAttempted}
+                          </p>
                         </div>
                         <button
                           type="button"
@@ -473,7 +637,7 @@ export default function DoctorPortalPage() {
                           data-testid={`button-open-quiz-${lesson.id}`}
                           className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[hsl(var(--doctor-teal))] px-4 text-xs font-bold text-white"
                         >
-                          ابدئي الاختبار <ArrowLeft size={15} />
+                          {copy.startQuiz} <DirectionArrow size={15} />
                         </button>
                       </article>
                     );
@@ -485,14 +649,14 @@ export default function DoctorPortalPage() {
             {activeView === "progress" && (
               <section className="space-y-4" data-testid="doctor-progress-page">
                 <header className="rounded-[1.6rem] border border-border bg-card p-5 sm:p-7">
-                  <p className="text-xs font-extrabold tracking-wider text-[hsl(var(--doctor-teal))]">متابعة تعلّمك</p>
-                  <h1 className="mt-2 text-2xl font-black text-foreground">تقدم دكتورة هنا</h1>
-                  <p className="mt-2 text-sm leading-7 text-muted-foreground">ملخص محفوظ للدروس التي أنهيتِها ونتائج اختباراتك.</p>
+                  <p className="text-xs font-extrabold tracking-wider text-[hsl(var(--doctor-teal))]">{copy.progressEyebrow}</p>
+                  <h1 className="mt-2 text-2xl font-black text-foreground">{copy.progressTitle}</h1>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{copy.progressDescription}</p>
                 </header>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">الدروس المكتملة</p><p className="mt-2 text-2xl font-black text-foreground">{completedCount} / {totalLessons}</p></article>
-                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">الاختبارات المنجزة</p><p className="mt-2 text-2xl font-black text-foreground">{quizResults.length}</p></article>
-                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">متوسط النتائج</p><p className="mt-2 text-2xl font-black text-foreground">{averageQuizPercent === null ? "لا توجد نتيجة بعد" : `${averageQuizPercent}%`}</p></article>
+                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">{copy.completedLessons}</p><p className="mt-2 text-2xl font-black text-foreground">{completedCount} / {totalLessons}</p></article>
+                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">{copy.quizAttempts}</p><p className="mt-2 text-2xl font-black text-foreground">{quizResults.length}</p></article>
+                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">{copy.averageScore}</p><p className="mt-2 text-2xl font-black text-foreground">{averageQuizPercent === null ? copy.noResults : `${averageQuizPercent}%`}</p></article>
                 </div>
                 <div className="space-y-3">
                   {portal.course.modules.map((module) => {
@@ -501,8 +665,8 @@ export default function DoctorPortalPage() {
                     return (
                       <article key={module.id} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
                         <div className="flex items-center justify-between gap-3">
-                          <h2 className="font-extrabold text-foreground">{module.title}</h2>
-                          <span className="text-xs font-bold text-muted-foreground">{done} / {module.lessons.length}</span>
+                          <h2 className="font-extrabold text-foreground">{moduleTitle(module)}</h2>
+                          <span className="text-xs font-bold text-muted-foreground">{done} / {module.lessons.length} {copy.completed}</span>
                         </div>
                         <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`إنجاز ${module.title}`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
                           <div className="h-full rounded-full bg-[hsl(var(--doctor-teal))] transition-all" style={{ width: `${percent}%` }} />
@@ -525,20 +689,25 @@ export default function DoctorPortalPage() {
           </div>
           <div className="relative z-10 max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white/90">
-              <GraduationCap size={15} /> الطب البشري · خطوة بخطوة
+              <GraduationCap size={15} /> {copy.courseBadge}
             </div>
             <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl" data-testid="text-course-title">
-              {portal.course.title}
+              {language === "en" ? doctorPortalEnglish.course.title : portal.course.title}
             </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-white/75 sm:text-base">{portal.course.description}</p>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-white/75 sm:text-base">
+              {language === "en" ? doctorPortalEnglish.course.description : portal.course.description}
+            </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
               <span className="inline-flex items-center gap-2 text-white/85" data-testid="text-progress-summary">
-                <CheckCircle2 size={17} /> {completedCount} من {totalLessons} دروس مكتملة
+                <CheckCircle2 size={17} />
+                {language === "en"
+                  ? `${completedCount} of ${totalLessons} lessons completed`
+                  : `${completedCount} من ${totalLessons} دروس مكتملة`}
               </span>
-              <span className="text-white/55">{completionPercent}% من المسار</span>
+              <span className="text-white/55">{completionPercent}% {copy.pathPercent}</span>
             </div>
             <div className="mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-white/15" role="progressbar"
-              aria-label="نسبة إنجاز المسار" aria-valuenow={completionPercent} aria-valuemin={0} aria-valuemax={100}
+              aria-label={copy.progressBarLabel} aria-valuenow={completionPercent} aria-valuemin={0} aria-valuemax={100}
               data-testid="progress-course">
               <div className="h-full rounded-full bg-[hsl(var(--doctor-lime))] transition-all duration-500"
                 style={{ width: `${completionPercent}%` }} />
@@ -554,10 +723,10 @@ export default function DoctorPortalPage() {
           <aside className="rounded-[1.7rem] border border-border bg-card p-4 sm:p-5" data-testid="content-course-outline">
             <div className="flex items-end justify-between gap-2 px-1 pb-4">
               <div>
-                <p className="text-[11px] font-extrabold tracking-[.12em] text-[hsl(var(--doctor-teal))]">خريطة التعلّم</p>
-                <h2 className="mt-1 text-lg font-extrabold text-foreground">من أين نبدأ؟</h2>
+              <p className="text-[11px] font-extrabold tracking-[.12em] text-[hsl(var(--doctor-teal))]">{copy.learningMap}</p>
+              <h2 className="mt-1 text-lg font-extrabold text-foreground">{copy.whereToStart}</h2>
               </div>
-              <span className="pb-1 text-xs font-semibold text-muted-foreground">{totalLessons} دروس</span>
+            <span className="pb-1 text-xs font-semibold text-muted-foreground">{totalLessons} {copy.lessons}</span>
             </div>
             <div className="space-y-2">
               {portal.course.modules.map((module, moduleIndex) => {
@@ -567,12 +736,12 @@ export default function DoctorPortalPage() {
                   <section key={module.id} className="overflow-hidden rounded-2xl border border-border/80" data-testid={`module-${module.id}`}>
                     <button type="button" onClick={() => setExpandedModules((previous) => ({ ...previous, [module.id]: !open }))}
                       aria-expanded={open} data-testid={`button-toggle-module-${module.id}`}
-                      className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-right transition-colors hover:bg-muted/60">
+                          className={`flex w-full items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-muted/60 ${language === "en" ? "text-left" : "text-right"}`}>
                       <span className="flex min-w-0 items-center gap-3">
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[hsl(var(--doctor-teal)/.09)] text-xs font-extrabold text-[hsl(var(--doctor-teal))]">{String(moduleIndex + 1).padStart(2, "0")}</span>
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-bold text-foreground">{module.title}</span>
-                          <span className="mt-0.5 block text-[11px] text-muted-foreground">{moduleDone}/{module.lessons.length} مكتملة</span>
+                          <span className="block truncate text-sm font-bold text-foreground">{moduleTitle(module)}</span>
+                          <span className="mt-0.5 block text-[11px] text-muted-foreground">{moduleDone}/{module.lessons.length} {copy.completed}</span>
                         </span>
                       </span>
                       <ChevronDown size={16} className={`shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
@@ -585,13 +754,13 @@ export default function DoctorPortalPage() {
                           return (
                             <button key={lesson.id} type="button" onClick={() => selectLesson(lesson.id)}
                               aria-current={selected ? "page" : undefined} data-testid={`button-select-lesson-${lesson.id}`}
-                              className={`flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2.5 text-right transition-colors ${selected ? "bg-[hsl(var(--doctor-teal)/.1)]" : "hover:bg-muted/70"}`}>
+                              className={`flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2.5 transition-colors ${language === "en" ? "text-left" : "text-right"} ${selected ? "bg-[hsl(var(--doctor-teal)/.1)]" : "hover:bg-muted/70"}`}>
                               <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] ${isDone ? "border-[hsl(var(--doctor-teal))] bg-[hsl(var(--doctor-teal))] text-white" : selected ? "border-[hsl(var(--doctor-teal))] text-[hsl(var(--doctor-teal))]" : "border-border text-muted-foreground"}`}>
                                 {isDone ? <Check size={12} /> : lessonIndex + 1}
                               </span>
                               <span className="min-w-0 flex-1">
-                                <span className={`block text-xs font-bold leading-5 ${selected ? "text-[hsl(var(--doctor-teal))]" : "text-foreground"}`}>{lesson.title}</span>
-                                <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground"><Clock3 size={11} /> {lesson.estimatedMinutes} دقائق</span>
+                                <span className={`block text-xs font-bold leading-5 ${selected ? "text-[hsl(var(--doctor-teal))]" : "text-foreground"}`}>{lessonTitle(lesson)}</span>
+                                <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground"><Clock3 size={11} /> {lesson.estimatedMinutes} {copy.minutes}</span>
                               </span>
                               {selected && <ChevronLeft size={15} className="mt-1 shrink-0 text-[hsl(var(--doctor-teal))]" />}
                             </button>
@@ -604,8 +773,8 @@ export default function DoctorPortalPage() {
               })}
             </div>
             <div className="mt-4 rounded-2xl bg-muted/60 p-4" data-testid="content-learning-note">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-foreground"><ShieldCheck size={15} className="text-[hsl(var(--doctor-teal))]" /> مساحة آمنة للتعلّم</div>
-              <p className="mt-2 text-xs leading-6 text-muted-foreground">ابدئي من الأساس، وخذي وقتك. كل درس يبني على ما قبله.</p>
+              <div className="flex items-center gap-2 text-xs font-extrabold text-foreground"><ShieldCheck size={15} className="text-[hsl(var(--doctor-teal))]" /> {copy.safeSpace}</div>
+              <p className="mt-2 text-xs leading-6 text-muted-foreground">{copy.takeYourTime}</p>
             </div>
           </aside>
 
@@ -615,26 +784,26 @@ export default function DoctorPortalPage() {
                 <article className="rounded-[1.7rem] border border-border bg-card p-5 sm:p-8" data-testid={`content-lesson-${currentLesson.id}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-2 rounded-full bg-[hsl(var(--doctor-teal)/.09)] px-3 py-1.5 text-xs font-bold text-[hsl(var(--doctor-teal))]">
-                      <BookOpen size={14} /> {activeModule?.title}
+                      <BookOpen size={14} /> {activeModule ? moduleTitle(activeModule) : ""}
                     </span>
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Clock3 size={14} /> {currentLesson.estimatedMinutes} دقائق</span>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Clock3 size={14} /> {currentLesson.estimatedMinutes} {copy.minutes}</span>
                       <button
                         type="button"
-                        onClick={() => downloadLessonNotes(currentLesson)}
-                        aria-label={`تحميل ملف شرح ${currentLesson.title}`}
+                        onClick={() => downloadLessonNotes(currentLesson, language)}
+                        aria-label={`${copy.downloadLessonAria} ${lessonTitle(currentLesson)}`}
                         data-testid={`button-download-notes-${currentLesson.id}`}
                         className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--doctor-teal))]"
                       >
-                        <FileDown size={15} /> تحميل ملف الشرح
+                        <FileDown size={15} /> {copy.downloadNotes}
                       </button>
                     </div>
                   </div>
-                  <h2 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-3xl" data-testid={`text-lesson-title-${currentLesson.id}`}>{currentLesson.title}</h2>
-                  <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground" data-testid={`text-lesson-summary-${currentLesson.id}`}>{currentLesson.summary}</p>
+                  <h2 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-3xl" data-testid={`text-lesson-title-${currentLesson.id}`}>{lessonTitle(currentLesson)}</h2>
+                  <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground" data-testid={`text-lesson-summary-${currentLesson.id}`}>{lessonSummary(currentLesson)}</p>
                   <div className="my-7 h-px bg-border" />
                   <div className="space-y-7">
-                    {currentLesson.sections.map((section, index) => (
+                    {lessonSections(currentLesson).map((section, index) => (
                       <section key={`${section.heading}-${index}`} data-testid={`content-lesson-section-${currentLesson.id}-${index}`}>
                         <h3 className="flex items-center gap-3 text-lg font-extrabold text-foreground">
                           <span className="h-6 w-1 rounded-full bg-[hsl(var(--doctor-teal))]" />
@@ -646,7 +815,7 @@ export default function DoctorPortalPage() {
                   </div>
                   {currentLesson.references.length > 0 && (
                     <section className="mt-8 rounded-2xl bg-muted/55 p-4 sm:p-5" data-testid={`content-references-${currentLesson.id}`}>
-                      <div className="flex items-center gap-2 text-sm font-extrabold text-foreground"><FileText size={16} className="text-[hsl(var(--doctor-teal))]" /> مراجع للتوسّع</div>
+                      <div className="flex items-center gap-2 text-sm font-extrabold text-foreground"><FileText size={16} className="text-[hsl(var(--doctor-teal))]" /> {copy.references}</div>
                       <ul className="mt-3 space-y-2">
                         {currentLesson.references.map((reference, index) => (
                           <li key={`${reference.url}-${index}`}>
@@ -654,7 +823,7 @@ export default function DoctorPortalPage() {
                               data-testid={`link-reference-${currentLesson.id}-${index}`}
                               className="group inline-flex items-start gap-2 text-sm font-semibold leading-6 text-[hsl(var(--doctor-teal))] hover:underline">
                               <ExternalLink size={14} className="mt-1 shrink-0" />
-                              <span>{reference.title}<span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">الترخيص: {reference.license}</span></span>
+                              <span>{reference.title}<span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">{copy.license}: {language === "en" ? "Open textbook; check the book page for attribution and sharing terms." : reference.license}</span></span>
                             </a>
                           </li>
                         ))}
@@ -663,41 +832,42 @@ export default function DoctorPortalPage() {
                   )}
                   <div className="mt-8 flex flex-col justify-between gap-4 border-t border-border pt-5 sm:flex-row sm:items-center">
                     <div>
-                      <p className="text-sm font-bold text-foreground">أنهيتِ هذا الدرس؟</p>
-                      <p className="mt-1 text-xs text-muted-foreground">يمكنك تحديث تقدمك في أي وقت.</p>
+                      <p className="text-sm font-bold text-foreground">{copy.lessonCompleteQuestion}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{copy.progressUpdate}</p>
                     </div>
                     <button type="button" onClick={() => saveCompletion(!completedIds.includes(currentLesson.id))}
                       disabled={updateProgress.isPending} data-testid={`button-toggle-completion-${currentLesson.id}`}
                       className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-transform hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60 ${completedIds.includes(currentLesson.id) ? "border border-[hsl(var(--doctor-teal)/.28)] bg-[hsl(var(--doctor-teal)/.08)] text-[hsl(var(--doctor-teal))]" : "bg-[hsl(var(--doctor-teal))] text-white"}`}>
                       {updateProgress.isPending ? <RefreshCw size={16} className="animate-spin" /> : <CheckCircle2 size={17} />}
-                      {completedIds.includes(currentLesson.id) ? "تم إكمال الدرس · تراجع" : "تحديد كمكتمل"}
+                      {completedIds.includes(currentLesson.id) ? copy.undoComplete : copy.markComplete}
                     </button>
                   </div>
-                  {updateProgress.isError && <p role="status" className="mt-3 text-xs font-semibold text-destructive" data-testid="status-progress-error">لم يُحفظ التقدم. حاولي مرة أخرى.</p>}
-                  {updateProgress.isSuccess && <p role="status" className="mt-3 text-xs font-semibold text-[hsl(var(--doctor-teal))]" data-testid="status-progress-saved">تم حفظ تقدمك.</p>}
+                  {updateProgress.isError && <p role="status" className="mt-3 text-xs font-semibold text-destructive" data-testid="status-progress-error">{copy.progressSaveError}</p>}
+                  {updateProgress.isSuccess && <p role="status" className="mt-3 text-xs font-semibold text-[hsl(var(--doctor-teal))]" data-testid="status-progress-saved">{copy.progressSaved}</p>}
                 </article>
 
                 {currentLesson.questions.length > 0 && (
                   <section id="doctor-quiz" className="mt-5 scroll-mt-5 rounded-[1.7rem] border border-border bg-card p-5 sm:p-8" data-testid={`content-quiz-${currentLesson.id}`}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="text-[11px] font-extrabold tracking-[.12em] text-[hsl(var(--doctor-teal))]">تثبيت الفهم</p>
-                        <h2 className="mt-1 text-xl font-extrabold text-foreground">أسئلة مراجعة قصيرة</h2>
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">اختاري إجابة لكل سؤال، ثم أرسليها لتصحيحها.</p>
+                        <p className="text-[11px] font-extrabold tracking-[.12em] text-[hsl(var(--doctor-teal))]">{copy.quizSection}</p>
+                        <h2 className="mt-1 text-xl font-extrabold text-foreground">{copy.reviewQuestions}</h2>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.quizDirections}</p>
                       </div>
                       <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-bold text-muted-foreground" data-testid="status-quiz-answered">
-                        {answeredCount} / {currentLesson.questions.length} أُجيب عنها
+                        {answeredCount} / {currentLesson.questions.length} {copy.answered}
                       </span>
                     </div>
                     {currentLesson.questions.map((question, questionIndex) => {
                       const graded = currentQuizOutcome?.results.find((result) => result.questionId === question.id);
+                      const translatedQuestion = questionTranslation(currentLesson.id, question.id);
                       return (
                         <fieldset key={question.id} className="mt-6 border-t border-border pt-5" data-testid={`content-question-${question.id}`}>
-                          <legend className="mb-3 text-sm font-extrabold leading-7 text-foreground">
-                            <span className="me-2 text-[hsl(var(--doctor-teal))]">{String(questionIndex + 1).padStart(2, "0")}</span>{question.prompt}
+                          <legend className={`mb-3 text-sm font-extrabold leading-7 text-foreground ${language === "en" ? "text-left" : "text-right"}`}>
+                            <span className="me-2 text-[hsl(var(--doctor-teal))]">{String(questionIndex + 1).padStart(2, "0")}</span>{translatedQuestion?.prompt ?? question.prompt}
                           </legend>
                           <div className="grid gap-2 sm:grid-cols-2">
-                            {question.options.map((option, optionIndex) => {
+                            {(translatedQuestion?.options ?? question.options).map((option, optionIndex) => {
                               const selected = answers[question.id] === optionIndex;
                               const isCorrect = graded?.correctOptionIndex === optionIndex;
                               const isIncorrectSelected = graded?.selectedOptionIndex === optionIndex && !graded.isCorrect;
@@ -715,7 +885,7 @@ export default function DoctorPortalPage() {
                               );
                             })}
                           </div>
-                          {graded && <p className="mt-3 rounded-xl bg-muted/60 px-4 py-3 text-sm leading-7 text-foreground/80" data-testid={`text-explanation-${question.id}`}>{graded.explanation}</p>}
+                          {graded && <p className="mt-3 rounded-xl bg-muted/60 px-4 py-3 text-sm leading-7 text-foreground/80" data-testid={`text-explanation-${question.id}`}>{translatedQuestion?.explanation ?? graded.explanation}</p>}
                         </fieldset>
                       );
                     })}
@@ -723,41 +893,41 @@ export default function DoctorPortalPage() {
                       <div>
                         {currentQuizOutcome ? (
                           <p className="text-sm font-extrabold text-[hsl(var(--doctor-teal))]" data-testid="status-quiz-result">
-                            نتيجتك: {currentQuizOutcome.score} من {currentQuizOutcome.total}
+                            {copy.result}: {currentQuizOutcome.score} {language === "en" ? "of" : "من"} {currentQuizOutcome.total}
                           </p>
                         ) : latestResult ? (
                           <p className="text-xs font-semibold text-muted-foreground" data-testid="status-previous-quiz-result">
-                            آخر محاولة: {latestResult.score} من {latestResult.total}
+                            {copy.previousAttempt}: {latestResult.score} {language === "en" ? "of" : "من"} {latestResult.total}
                           </p>
                         ) : (
-                          <p className="text-xs text-muted-foreground">الإجابات الصحيحة تظهر بعد الإرسال فقط.</p>
+                          <p className="text-xs text-muted-foreground">{copy.correctAnswersAfterSubmit}</p>
                         )}
                       </div>
                       {currentQuizOutcome ? (
                         <button type="button" onClick={() => { setQuizOutcome(null); setAnswers({}); }}
                           data-testid={`button-retake-quiz-${currentLesson.id}`}
                           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-bold text-foreground transition-colors hover:bg-muted">
-                          <RefreshCw size={15} /> محاولة جديدة
+                          <RefreshCw size={15} /> {copy.retake}
                         </button>
                       ) : (
                         <button type="button" onClick={handleSubmitQuiz}
                           disabled={answeredCount !== currentLesson.questions.length || submitQuiz.isPending}
                           data-testid={`button-submit-quiz-${currentLesson.id}`}
                           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[hsl(var(--doctor-teal))] px-5 text-sm font-bold text-white transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45">
-                          {submitQuiz.isPending ? <RefreshCw size={16} className="animate-spin" /> : <ArrowLeft size={16} />}
-                          {submitQuiz.isPending ? "جارٍ التصحيح…" : "إرسال الإجابات"}
+                          {submitQuiz.isPending ? <RefreshCw size={16} className="animate-spin" /> : <DirectionArrow size={16} />}
+                          {submitQuiz.isPending ? copy.grading : copy.submitAnswers}
                         </button>
                       )}
                     </div>
-                    {submitQuiz.isError && <p role="status" className="mt-3 text-xs font-semibold text-destructive" data-testid="status-quiz-error">تعذّر إرسال الإجابات. تحققي من الاتصال ثم حاولي مجددًا.</p>}
-                    {submitQuiz.isSuccess && currentQuizOutcome && <p role="status" className="sr-only" data-testid="status-quiz-saved">تم حفظ نتيجة المحاولة.</p>}
+                    {submitQuiz.isError && <p role="status" className="mt-3 text-xs font-semibold text-destructive" data-testid="status-quiz-error">{copy.quizError}</p>}
+                    {submitQuiz.isSuccess && currentQuizOutcome && <p role="status" className="sr-only" data-testid="status-quiz-saved">{copy.quizSaved}</p>}
                   </section>
                 )}
               </>
             ) : (
               <div className="rounded-[1.7rem] border border-dashed border-border bg-card p-10 text-center" data-testid="content-no-lessons">
                 <BookOpen className="mx-auto text-[hsl(var(--doctor-teal))]" size={26} />
-                <p className="mt-3 text-sm font-bold text-foreground">لا توجد دروس في هذا المسار حتى الآن.</p>
+                <p className="mt-3 text-sm font-bold text-foreground">{copy.noLessons}</p>
               </div>
             )}
           </div>
@@ -771,12 +941,12 @@ export default function DoctorPortalPage() {
           <div className="flex items-start gap-3">
             <ShieldCheck size={19} className="mt-0.5 shrink-0 text-[hsl(var(--doctor-teal))]" />
             <div>
-              <p className="text-sm font-extrabold text-foreground">تنويه مهم</p>
-              <p className="mt-1 text-xs leading-6 text-muted-foreground">هذه مواد دراسية للتعلّم فقط، وليست رعايةً للمرضى. Study material, not patient care.</p>
+              <p className="text-sm font-extrabold text-foreground">{copy.disclaimerTitle}</p>
+              <p className="mt-1 text-xs leading-6 text-muted-foreground">{copy.disclaimer}</p>
             </div>
           </div>
           <p className="mt-3 text-[11px] font-semibold text-muted-foreground sm:mt-0" data-testid="text-welcome-name">
-             أهلاً بكِ، دكتورة هنا
+             {language === "en" ? "Welcome, Dr. Hana" : "أهلاً بكِ، دكتورة هنا"}
           </p>
         </footer>
       </div>
@@ -791,7 +961,8 @@ export default function DoctorPortalPage() {
             style={doctorThemeStyle}
             aria-describedby="doctor-login-welcome-description"
             data-testid="dialog-doctor-login-welcome"
-            dir="rtl"
+            dir={direction}
+            lang={language}
           >
             <div className="relative overflow-hidden bg-gradient-to-br from-[hsl(164_32%_18%)] via-[hsl(164_32%_27%)] to-[hsl(168_36%_37%)] px-6 py-8 sm:px-10 sm:py-10">
               <div className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full border border-white/10" aria-hidden="true">
@@ -801,7 +972,7 @@ export default function DoctorPortalPage() {
               <DialogPrimitive.Close asChild>
                 <button
                   type="button"
-                  aria-label="إغلاق رسالة الترحيب"
+                  aria-label={copy.closeWelcome}
                   className="absolute left-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/10 text-white/90 transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <X size={18} />
@@ -812,16 +983,16 @@ export default function DoctorPortalPage() {
                   <BookOpen size={29} strokeWidth={1.7} aria-hidden="true" />
                 </div>
                 <p className="mt-5 text-xs font-extrabold tracking-[.18em] text-[hsl(var(--doctor-lime))]">
-                  مساحتك الخاصة · بداية جديدة
+                  {copy.welcomeEyebrow}
                 </p>
                 <DialogPrimitive.Title className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
-                  مرحبًا دكتورة هنا
+                  {copy.welcomeTitle}
                 </DialogPrimitive.Title>
                 <DialogPrimitive.Description
                   id="doctor-login-welcome-description"
                   className="mx-auto mt-4 max-w-sm text-sm leading-7 text-white/80 sm:text-base"
                 >
-                  سعداء بعودتكِ. مساحتك جاهزة لتكملي رحلتك الطبية خطوةً خطوة، من الأساس وبالسرعة التي تناسبك.
+                  {copy.welcomeDescription}
                 </DialogPrimitive.Description>
                 <DialogPrimitive.Close asChild>
                   <button
@@ -829,7 +1000,7 @@ export default function DoctorPortalPage() {
                     data-testid="button-enter-doctor-portal"
                     className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[hsl(var(--doctor-lime))] px-6 text-sm font-extrabold text-[hsl(164_32%_18%)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   >
-                    ادخلي إلى مساحتك <ArrowLeft size={17} />
+                    {copy.enterPortal} <DirectionArrow size={17} />
                   </button>
                 </DialogPrimitive.Close>
               </div>

@@ -9,6 +9,8 @@ The learner asked for a complete medical curriculum from zero, written in clear 
 
 The designated account should land in a separate medical dashboard with only medical navigation, notes, quizzes, and progress—not the general Qudratak aptitude shell. Use the doctor-specific form of address in its welcome and OTP messages.
 
+The portal needs a persistent Arabic/English selector. Switching languages must translate navigation, every lesson and quiz, feedback, references, and downloadable notes; keep quiz option order unchanged so answer indices remain valid.
+
 **Why:** The user wants a unique private account and a complete, respectful, separate medical learning experience—not general aptitude pages or unreviewed placeholders.
 
-**How to apply:** Keep the allowlisted phone server-side, verify ownership before creating the account, route that account into its medical dashboard after login or registration, and build reviewed course materials in stages.
+**How to apply:** Keep the allowlisted phone server-side, verify ownership before creating the account, route that account into its medical dashboard after login or registration, and build reviewed course materials in stages. Keep both language versions aligned when adding lessons, quizzes, or study notes.
