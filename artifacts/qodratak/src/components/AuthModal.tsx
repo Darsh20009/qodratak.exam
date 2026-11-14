@@ -282,6 +282,25 @@ export function AuthModal({ open, mode, onClose, onModeChange }: { open: boolean
     if (!response.ok) {
       if (Number(result.retryAfter) > 0) setResendAfter(Number(result.retryAfter));
       if (showDeviceLimit(result)) return;
+      if (
+        mode === "login" &&
+        response.status === 404 &&
+        result.error === "لا يوجد حساب مرتبط بهذا الرقم"
+      ) {
+        setAccountType("student");
+        setPhoneLoginMode("otp");
+        setOtp("");
+        setOtpSent(false);
+        setPhoneToken("");
+        setPassword("");
+        setConfirmPassword("");
+        onModeChange("signup");
+        toast({
+          title: "هذا الرقم غير مسجل",
+          description: "أكمل إنشاء حساب طالب بالرقم نفسه، ثم ستدخل إلى مساحة هنا تلقائيًا.",
+        });
+        return;
+      }
       if (response.status === 503) {
         setPhoneLoginMode("password");
         setOtp("");
