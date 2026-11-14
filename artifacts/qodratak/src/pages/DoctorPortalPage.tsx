@@ -10,6 +10,7 @@ import {
 import type { DoctorPortalQuizResult } from "@workspace/api-client-react";
 import {
   ArrowLeft,
+  Award,
   BookOpen,
   Check,
   CheckCircle2,
@@ -22,6 +23,7 @@ import {
   LockKeyhole,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 
 const doctorThemeStyle = {
@@ -171,6 +173,7 @@ export default function DoctorPortalPage() {
 
   // No course text is rendered until the server has returned an authorized state.
   if (!portal) return null;
+  const welcomeName = portal.displayName.trim().split(/\s+/)[0] || portal.displayName;
 
   return (
     <main className="doctor-portal min-h-[100dvh] pb-12" style={doctorThemeStyle} dir="rtl" data-testid="doctor-portal-content">
@@ -191,6 +194,49 @@ export default function DoctorPortalPage() {
           </div>
         </header>
 
+        <section
+          className="relative mt-5 overflow-hidden rounded-[2rem] border border-[hsl(var(--doctor-teal)/.18)] px-5 py-6 text-white shadow-sm sm:px-8 sm:py-8"
+          style={{ background: "linear-gradient(125deg, hsl(164 32% 19%), hsl(164 32% 29%) 58%, hsl(168 36% 37%))" }}
+          aria-labelledby="doctor-welcome-title"
+          data-testid="content-personal-welcome"
+        >
+          <div className="pointer-events-none absolute -left-12 -top-20 h-56 w-56 rounded-full border border-white/10" aria-hidden="true">
+            <div className="absolute inset-7 rounded-full border border-white/10" />
+            <div className="absolute inset-14 rounded-full border border-white/10" />
+          </div>
+          <div className="pointer-events-none absolute bottom-0 left-0 h-24 w-2/3 bg-gradient-to-r from-[hsl(var(--doctor-lime)/.12)] to-transparent blur-2xl" aria-hidden="true" />
+          <div className="relative flex items-center justify-between gap-5">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white/90">
+                <Sparkles size={15} className="text-[hsl(var(--doctor-lime))]" />
+                بداية تستحق الاحتفال
+              </div>
+              <h1 id="doctor-welcome-title" className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                مرحبًا دكتورة {welcomeName}
+              </h1>
+              <p className="mt-2 text-sm font-bold text-[hsl(var(--doctor-lime))] sm:text-base">
+                مبروك عليكِ لقب «دكتورة هنا»!
+              </p>
+              <p className="mt-2 max-w-xl text-sm leading-7 text-white/80">
+                جهزنا لكِ مساحة خاصة تبدئين فيها رحلتك الطبية من الصفر؛ درسًا بعد درس، وبخطوات واضحة تحفظ تقدمك.
+              </p>
+              <button
+                type="button"
+                onClick={() => document.getElementById("doctor-lesson-content")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[hsl(var(--doctor-lime))] px-4 text-sm font-extrabold text-[hsl(164_32%_18%)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                ابدئي أول درس <ArrowLeft size={16} />
+              </button>
+            </div>
+            <div className="hidden h-28 w-28 shrink-0 place-items-center rounded-[2rem] border border-white/20 bg-white/10 text-[hsl(var(--doctor-lime))] shadow-inner sm:grid lg:me-4 lg:h-36 lg:w-36">
+              <div className="text-center">
+                <Award size={42} strokeWidth={1.5} className="mx-auto" aria-hidden="true" />
+                <span className="mt-2 block text-xs font-bold text-white/90">لقبكِ الجميل</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="relative mt-5 overflow-hidden rounded-[2rem] px-6 py-8 text-white sm:px-10 sm:py-10"
           style={{ background: "linear-gradient(122deg, hsl(164 32% 24%), hsl(168 36% 35%) 58%, hsl(177 31% 40%))" }}
           data-testid="content-course-overview">
@@ -202,9 +248,9 @@ export default function DoctorPortalPage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white/90">
               <GraduationCap size={15} /> مسار تأسيسي · خطوة بخطوة
             </div>
-            <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl" data-testid="text-course-title">
+            <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl" data-testid="text-course-title">
               {portal.course.title}
-            </h1>
+            </h2>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-white/75 sm:text-base">{portal.course.description}</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
               <span className="inline-flex items-center gap-2 text-white/85" data-testid="text-progress-summary">
