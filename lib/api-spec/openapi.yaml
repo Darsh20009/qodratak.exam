@@ -19,6 +19,20 @@ tags:
   - name: admin
     description: Restricted administration and media management
 paths:
+  /doctor-portal/access:
+    get:
+      operationId: getDoctorPortalAccess
+      tags: [doctor-portal]
+      responses:
+        "200":
+          description: Whether the signed-in account may enter the private portal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DoctorPortalAccessResponse" }
+        "401":
+          description: Login required
+        "503":
+          description: Account service is unavailable
   /doctor-portal:
     get:
       operationId: getDoctorPortal
@@ -2755,6 +2769,12 @@ components:
         displayName: { type: string }
         course: { $ref: "#/components/schemas/DoctorPortalCourse" }
         progress: { $ref: "#/components/schemas/DoctorPortalProgress" }
+    DoctorPortalAccessResponse:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
     DoctorPortalLessonProgressInput:
       type: object
       additionalProperties: false

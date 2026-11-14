@@ -30,6 +30,7 @@ import type {
   AdminVideoAsset,
   AdminVideoPage,
   AdminVideoUploadInput,
+  DoctorPortalAccessResponse,
   DoctorPortalLessonProgressInput,
   DoctorPortalProgress,
   DoctorPortalQuizInput,
@@ -122,6 +123,77 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetDoctorPortalAccessUrl = () => {
+
+
+
+
+  return `/api/doctor-portal/access`
+}
+
+export const getDoctorPortalAccess = async ( options?: Parameters<typeof customFetch>[1]): Promise<DoctorPortalAccessResponse> => {
+
+  return customFetch<DoctorPortalAccessResponse>(getGetDoctorPortalAccessUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDoctorPortalAccessQueryKey = () => {
+    return [
+    `/api/doctor-portal/access`
+    ] as const;
+    }
+
+
+export const getGetDoctorPortalAccessQueryOptions = <TData = Awaited<ReturnType<typeof getDoctorPortalAccess>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDoctorPortalAccess>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDoctorPortalAccessQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDoctorPortalAccess>>> = ({ signal }) => getDoctorPortalAccess({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDoctorPortalAccess>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDoctorPortalAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getDoctorPortalAccess>>>
+export type GetDoctorPortalAccessQueryError = ErrorType<void>
+
+
+
+export function useGetDoctorPortalAccess<TData = Awaited<ReturnType<typeof getDoctorPortalAccess>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDoctorPortalAccess>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDoctorPortalAccessQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetDoctorPortalUrl = () => {
 

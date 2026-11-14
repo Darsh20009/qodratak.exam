@@ -8,6 +8,11 @@
 import * as zod from 'zod';
 
 
+export const GetDoctorPortalAccessResponse = zod.object({
+  "enabled": zod.boolean()
+})
+
+
 
 export const getDoctorPortalResponseProgressQuizResultsItemScoreMin = 0;
 

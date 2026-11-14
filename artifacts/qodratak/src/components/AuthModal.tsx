@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getDeviceId } from "@/lib/device";
 import { setAdminAccessToken } from "@/lib/adminSession";
 import { BrandMark } from "@/components/BrandMark";
+import { getDoctorPortalAccess } from "@workspace/api-client-react";
 
 type AuthMode = "login" | "signup";
 type LoginMethod = "phone" | "email";
@@ -198,14 +199,29 @@ export function AuthModal({ open, mode, onClose, onModeChange }: { open: boolean
     queryClient.setQueryData(["/api/user"], user);
     queryClient.removeQueries({ queryKey: ["/api/student/dashboard"] });
     window.dispatchEvent(new CustomEvent("userLoggedIn", { detail: user }));
-    onClose();
     const roleDestination =
       user.role === "parent" ? "/parent-dashboard"
         : user.role === "institution_admin" ? "/institution"
           : user.role === "teacher" ? "/teacher"
             : user.role === "system_admin" || user.role === "support_admin" ? "/admin/dashboard"
               : "/";
-    setLocation(returnPath || roleDestination);
+    let destination = returnPath || roleDestination;
+    if (!returnPath && ["student", "teacher", "parent"].includes(String(user.role))) {
+      try {
+        if ((await getDoctorPortalAccess()).enabled) destination = "/doctor-hana";
+      } catch {
+        // A temporary access-check failure must not block ordinary sign-in.
+      }
+    }
+    onClose();
+    setLocation(destination);
+  };
+
+  const loginPathPreservingReturn = () => {
+    const requestedReturn = new URLSearchParams(window.location.search).get("return");
+    return requestedReturn && requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")
+      ? `/login?return=${encodeURIComponent(requestedReturn)}`
+      : "/login";
   };
 
   const showDeviceLimit = (result: any) => {
@@ -407,7 +423,7 @@ export function AuthModal({ open, mode, onClose, onModeChange }: { open: boolean
               if (showDeviceLimit(result)) return;
               throw new Error(result.message || result.error || "بيانات الدخول غير صحيحة");
             }
-            if (result.require2FA) { onClose(); setLocation("/login"); return; }
+            if (result.require2FA) { onClose(); setLocation(loginPathPreservingReturn()); return; }
             await finishLogin(result);
           } else {
             await requestOrVerifyPhone();
@@ -423,7 +439,7 @@ export function AuthModal({ open, mode, onClose, onModeChange }: { open: boolean
           if (showDeviceLimit(result)) return;
           throw new Error(result.message || "بيانات الدخول غير صحيحة");
         }
-        if (result.require2FA) { onClose(); setLocation("/login"); return; }
+        if (result.require2FA) { onClose(); setLocation(loginPathPreservingReturn()); return; }
         await finishLogin(result);
         return;
       }

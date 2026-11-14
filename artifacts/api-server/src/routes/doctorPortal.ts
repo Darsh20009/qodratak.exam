@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from "express";
 import mongoose from "mongoose";
 import {
+  GetDoctorPortalAccessResponse,
   GetDoctorPortalResponse,
   SubmitDoctorPortalQuizBody,
   SubmitDoctorPortalQuizParams,
@@ -22,12 +23,37 @@ import {
 
 const router = Router();
 
+async function findDoctorPortalAccountId(req: any): Promise<string | null> {
+  const sessionUser = req.rbacUser;
+  const userId = String(sessionUser?.id || "");
+  const currentUser = mongoose.Types.ObjectId.isValid(userId)
+    ? await User.findById(userId)
+        .select({ phone: 1, whatsappPhone: 1, role: 1, isActive: 1 })
+        .lean()
+    : sessionUser?.email
+      ? await User.findOne({ email: sessionUser.email })
+          .select({ phone: 1, whatsappPhone: 1, role: 1, isActive: 1 })
+          .lean()
+      : null;
+
+  if (
+    !currentUser ||
+    !["student", "teacher", "parent"].includes(String(currentUser.role)) ||
+    currentUser.isActive === false ||
+    ![currentUser.phone, currentUser.whatsappPhone].some(
+      (phone) =>
+        normalizeDoctorPortalPhone(phone) ===
+        normalizeDoctorPortalPhone(process.env.DOCTOR_PORTAL_ALLOWED_PHONE),
+    )
+  ) {
+    return null;
+  }
+  return String(currentUser._id);
+}
+
 const requireDoctorPortalAccount: RequestHandler = async (req, res, next) => {
   try {
-    const allowedPhone = normalizeDoctorPortalPhone(
-      process.env.DOCTOR_PORTAL_ALLOWED_PHONE,
-    );
-    if (!allowedPhone) {
+    if (!normalizeDoctorPortalPhone(process.env.DOCTOR_PORTAL_ALLOWED_PHONE)) {
       res.status(503).json({ error: "البوابة الخاصة غير مهيأة بعد." });
       return;
     }
@@ -36,31 +62,13 @@ const requireDoctorPortalAccount: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    const sessionUser = (req as any).rbacUser;
-    const userId = String(sessionUser?.id || "");
-    const currentUser = mongoose.Types.ObjectId.isValid(userId)
-      ? await User.findById(userId)
-          .select({ phone: 1, whatsappPhone: 1, role: 1, isActive: 1 })
-          .lean()
-      : sessionUser?.email
-        ? await User.findOne({ email: sessionUser.email })
-            .select({ phone: 1, whatsappPhone: 1, role: 1, isActive: 1 })
-            .lean()
-        : null;
-
-    if (
-      !currentUser ||
-      !["student", "teacher", "parent"].includes(String(currentUser.role)) ||
-      currentUser.isActive === false ||
-      ![currentUser.phone, currentUser.whatsappPhone].some(
-        (phone) => normalizeDoctorPortalPhone(phone) === allowedPhone,
-      )
-    ) {
+    const userId = await findDoctorPortalAccountId(req);
+    if (!userId) {
       res.status(404).json({ error: "هذه الصفحة غير متاحة لهذا الحساب." });
       return;
     }
 
-    (req as any).doctorPortalUserId = String(currentUser._id);
+    (req as any).doctorPortalUserId = userId;
     next();
   } catch (error) {
     req.log.error({ error }, "Could not verify restricted doctor portal account");
@@ -91,6 +99,26 @@ function toProgressResponse(progress: any) {
 async function loadProgress(userId: string) {
   return DoctorPortalProgress.findOne({ userId }).lean();
 }
+
+router.get("/access", requireAuth, async (req, res): Promise<void> => {
+  if (
+    !normalizeDoctorPortalPhone(process.env.DOCTOR_PORTAL_ALLOWED_PHONE) ||
+    mongoose.connection.readyState !== 1
+  ) {
+    res.status(503).json({ error: "تعذر التحقق من الحساب حاليًا." });
+    return;
+  }
+  try {
+    const response = GetDoctorPortalAccessResponse.parse({
+      enabled: Boolean(await findDoctorPortalAccountId(req)),
+    });
+    res.set("Cache-Control", "private, no-store");
+    res.json(response);
+  } catch (error) {
+    req.log.error({ error }, "Could not check restricted doctor portal access");
+    res.status(503).json({ error: "تعذر التحقق من الحساب حاليًا." });
+  }
+});
 
 router.get("/", requireAuth, requireDoctorPortalAccount, async (req, res): Promise<void> => {
   try {

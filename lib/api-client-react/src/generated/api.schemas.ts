@@ -2027,6 +2027,10 @@ export interface DoctorPortalState {
   progress: DoctorPortalProgress;
 }
 
+export interface DoctorPortalAccessResponse {
+  enabled: boolean;
+}
+
 export interface DoctorPortalLessonProgressInput {
   completed: boolean;
 }

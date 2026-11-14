@@ -33,6 +33,7 @@ export * from './coachStudyPlanNextPractice';
 export * from './coachStudyPlanProgram';
 export * from './coachSubjectPerformanceTrend';
 export * from './coachSubjectPerformanceTrendProgram';
+export * from './doctorPortalAccessResponse';
 export * from './doctorPortalCourse';
 export * from './doctorPortalLesson';
 export * from './doctorPortalLessonProgressInput';
