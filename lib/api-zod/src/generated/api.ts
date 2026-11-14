@@ -8,6 +8,134 @@
 import * as zod from 'zod';
 
 
+
+export const getDoctorPortalResponseProgressQuizResultsItemScoreMin = 0;
+
+
+
+
+export const GetDoctorPortalResponse = zod.object({
+  "displayName": zod.string(),
+  "course": zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "modules": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "lessons": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "estimatedMinutes": zod.number().min(1),
+  "sections": zod.array(zod.object({
+  "heading": zod.string(),
+  "body": zod.string()
+})),
+  "references": zod.array(zod.object({
+  "title": zod.string(),
+  "url": zod.string(),
+  "license": zod.string()
+})),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "prompt": zod.string(),
+  "options": zod.array(zod.string())
+}))
+}))
+}))
+}),
+  "progress": zod.object({
+  "completedLessonIds": zod.array(zod.string()),
+  "quizResults": zod.array(zod.object({
+  "lessonId": zod.string(),
+  "score": zod.number().min(getDoctorPortalResponseProgressQuizResultsItemScoreMin),
+  "total": zod.number().min(1),
+  "attemptedAt": zod.string()
+}))
+})
+})
+
+
+export const UpdateDoctorPortalLessonProgressParams = zod.object({
+  "lessonId": zod.coerce.string()
+})
+
+export const UpdateDoctorPortalLessonProgressBody = zod.object({
+  "completed": zod.boolean()
+})
+
+export const updateDoctorPortalLessonProgressResponseQuizResultsItemScoreMin = 0;
+
+
+
+
+export const UpdateDoctorPortalLessonProgressResponse = zod.object({
+  "completedLessonIds": zod.array(zod.string()),
+  "quizResults": zod.array(zod.object({
+  "lessonId": zod.string(),
+  "score": zod.number().min(updateDoctorPortalLessonProgressResponseQuizResultsItemScoreMin),
+  "total": zod.number().min(1),
+  "attemptedAt": zod.string()
+}))
+})
+
+
+export const SubmitDoctorPortalQuizParams = zod.object({
+  "lessonId": zod.coerce.string()
+})
+
+export const submitDoctorPortalQuizBodyAnswersItemQuestionIdMax = 80;
+
+export const submitDoctorPortalQuizBodyAnswersItemSelectedOptionIndexMin = 0;
+export const submitDoctorPortalQuizBodyAnswersItemSelectedOptionIndexMax = 10;
+
+export const submitDoctorPortalQuizBodyAnswersMax = 20;
+
+
+
+export const SubmitDoctorPortalQuizBody = zod.object({
+  "answers": zod.array(zod.object({
+  "questionId": zod.string().min(1).max(submitDoctorPortalQuizBodyAnswersItemQuestionIdMax),
+  "selectedOptionIndex": zod.number().min(submitDoctorPortalQuizBodyAnswersItemSelectedOptionIndexMin).max(submitDoctorPortalQuizBodyAnswersItemSelectedOptionIndexMax)
+})).min(1).max(submitDoctorPortalQuizBodyAnswersMax)
+})
+
+export const submitDoctorPortalQuizResponseScoreMin = 0;
+
+
+export const submitDoctorPortalQuizResponseResultsItemSelectedOptionIndexMin = 0;
+
+export const submitDoctorPortalQuizResponseResultsItemCorrectOptionIndexMin = 0;
+
+export const submitDoctorPortalQuizResponseProgressQuizResultsItemScoreMin = 0;
+
+
+
+
+export const SubmitDoctorPortalQuizResponse = zod.object({
+  "lessonId": zod.string(),
+  "score": zod.number().min(submitDoctorPortalQuizResponseScoreMin),
+  "total": zod.number().min(1),
+  "results": zod.array(zod.object({
+  "questionId": zod.string(),
+  "selectedOptionIndex": zod.number().min(submitDoctorPortalQuizResponseResultsItemSelectedOptionIndexMin),
+  "correctOptionIndex": zod.number().min(submitDoctorPortalQuizResponseResultsItemCorrectOptionIndexMin),
+  "isCorrect": zod.boolean(),
+  "explanation": zod.string()
+})),
+  "progress": zod.object({
+  "completedLessonIds": zod.array(zod.string()),
+  "quizResults": zod.array(zod.object({
+  "lessonId": zod.string(),
+  "score": zod.number().min(submitDoctorPortalQuizResponseProgressQuizResultsItemScoreMin),
+  "total": zod.number().min(1),
+  "attemptedAt": zod.string()
+}))
+})
+})
+
+
 export const recordStudentStudyTimeHeartbeatResponseAddedSecondsMin = 0;
 export const recordStudentStudyTimeHeartbeatResponseAddedSecondsMax = 90;
 

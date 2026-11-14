@@ -30,6 +30,11 @@ import type {
   AdminVideoAsset,
   AdminVideoPage,
   AdminVideoUploadInput,
+  DoctorPortalLessonProgressInput,
+  DoctorPortalProgress,
+  DoctorPortalQuizInput,
+  DoctorPortalQuizResult,
+  DoctorPortalState,
   ExamExplanationInput,
   ExamExplanationOutput,
   ExamReportCollection,
@@ -117,6 +122,209 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetDoctorPortalUrl = () => {
+
+
+
+
+  return `/api/doctor-portal`
+}
+
+export const getDoctorPortal = async ( options?: Parameters<typeof customFetch>[1]): Promise<DoctorPortalState> => {
+
+  return customFetch<DoctorPortalState>(getGetDoctorPortalUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDoctorPortalQueryKey = () => {
+    return [
+    `/api/doctor-portal`
+    ] as const;
+    }
+
+
+export const getGetDoctorPortalQueryOptions = <TData = Awaited<ReturnType<typeof getDoctorPortal>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDoctorPortal>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDoctorPortalQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDoctorPortal>>> = ({ signal }) => getDoctorPortal({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDoctorPortal>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDoctorPortalQueryResult = NonNullable<Awaited<ReturnType<typeof getDoctorPortal>>>
+export type GetDoctorPortalQueryError = ErrorType<void>
+
+
+
+export function useGetDoctorPortal<TData = Awaited<ReturnType<typeof getDoctorPortal>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDoctorPortal>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDoctorPortalQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateDoctorPortalLessonProgressUrl = (lessonId: string,) => {
+
+
+
+
+  return `/api/doctor-portal/lessons/${lessonId}`
+}
+
+export const updateDoctorPortalLessonProgress = async (lessonId: string,
+    doctorPortalLessonProgressInput: DoctorPortalLessonProgressInput, options?: Parameters<typeof customFetch>[1]): Promise<DoctorPortalProgress> => {
+
+  return customFetch<DoctorPortalProgress>(getUpdateDoctorPortalLessonProgressUrl(lessonId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(doctorPortalLessonProgressInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateDoctorPortalLessonProgressMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDoctorPortalLessonProgress>>, TError,{lessonId: string;data: BodyType<DoctorPortalLessonProgressInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDoctorPortalLessonProgress>>, TError,{lessonId: string;data: BodyType<DoctorPortalLessonProgressInput>}, TContext> => {
+
+const mutationKey = ['updateDoctorPortalLessonProgress'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDoctorPortalLessonProgress>>, {lessonId: string;data: BodyType<DoctorPortalLessonProgressInput>}> = (props) => {
+          const {lessonId,data} = props ?? {};
+
+          return  updateDoctorPortalLessonProgress(lessonId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDoctorPortalLessonProgressMutationResult = NonNullable<Awaited<ReturnType<typeof updateDoctorPortalLessonProgress>>>
+    export type UpdateDoctorPortalLessonProgressMutationBody = BodyType<DoctorPortalLessonProgressInput>
+    export type UpdateDoctorPortalLessonProgressMutationError = ErrorType<void>
+
+    export const useUpdateDoctorPortalLessonProgress = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDoctorPortalLessonProgress>>, TError,{lessonId: string;data: BodyType<DoctorPortalLessonProgressInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDoctorPortalLessonProgress>>,
+        TError,
+        {lessonId: string;data: BodyType<DoctorPortalLessonProgressInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateDoctorPortalLessonProgressMutationOptions(options));
+    }
+
+export const getSubmitDoctorPortalQuizUrl = (lessonId: string,) => {
+
+
+
+
+  return `/api/doctor-portal/lessons/${lessonId}/quiz`
+}
+
+export const submitDoctorPortalQuiz = async (lessonId: string,
+    doctorPortalQuizInput: DoctorPortalQuizInput, options?: Parameters<typeof customFetch>[1]): Promise<DoctorPortalQuizResult> => {
+
+  return customFetch<DoctorPortalQuizResult>(getSubmitDoctorPortalQuizUrl(lessonId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(doctorPortalQuizInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitDoctorPortalQuizMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitDoctorPortalQuiz>>, TError,{lessonId: string;data: BodyType<DoctorPortalQuizInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitDoctorPortalQuiz>>, TError,{lessonId: string;data: BodyType<DoctorPortalQuizInput>}, TContext> => {
+
+const mutationKey = ['submitDoctorPortalQuiz'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitDoctorPortalQuiz>>, {lessonId: string;data: BodyType<DoctorPortalQuizInput>}> = (props) => {
+          const {lessonId,data} = props ?? {};
+
+          return  submitDoctorPortalQuiz(lessonId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitDoctorPortalQuizMutationResult = NonNullable<Awaited<ReturnType<typeof submitDoctorPortalQuiz>>>
+    export type SubmitDoctorPortalQuizMutationBody = BodyType<DoctorPortalQuizInput>
+    export type SubmitDoctorPortalQuizMutationError = ErrorType<void>
+
+    export const useSubmitDoctorPortalQuiz = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitDoctorPortalQuiz>>, TError,{lessonId: string;data: BodyType<DoctorPortalQuizInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitDoctorPortalQuiz>>,
+        TError,
+        {lessonId: string;data: BodyType<DoctorPortalQuizInput>},
+        TContext
+      > => {
+      return useMutation(getSubmitDoctorPortalQuizMutationOptions(options));
+    }
 
 export const getRecordStudentStudyTimeHeartbeatUrl = () => {
 

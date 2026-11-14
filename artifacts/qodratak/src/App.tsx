@@ -176,6 +176,7 @@ import { StudentShell } from "@/components/student/StudentShell";
 import { StudentExamChromeContext } from "@/components/student/StudentExamChromeContext";
 import { BrandLoadingScreen, PageTransition } from "@/components/PageTransition";
 import { BrandMark } from "@/components/BrandMark";
+import DoctorPortalPage from "@/pages/DoctorPortalPage";
 
 
 installAdminFetchBridge();
@@ -1157,6 +1158,7 @@ function Router({ splashDone }: { splashDone: boolean }) {
       <StudentAvailabilityBoundary>
       <PageTransition>
       <Switch>
+      <Route path="/doctor-hana" component={DoctorPortalPage} />
       <Route path="/payment/geidea/return">
         <GeideaPaymentReturnPage />
       </Route>

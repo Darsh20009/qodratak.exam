@@ -1966,6 +1966,112 @@ export interface QuantitativeBookQuizResult {
   unlockedNextLessonId: string | null;
 }
 
+export interface DoctorPortalReference {
+  title: string;
+  url: string;
+  license: string;
+}
+
+export interface DoctorPortalSection {
+  heading: string;
+  body: string;
+}
+
+export interface DoctorPortalQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+}
+
+export interface DoctorPortalLesson {
+  id: string;
+  title: string;
+  summary: string;
+  /** @minimum 1 */
+  estimatedMinutes: number;
+  sections: DoctorPortalSection[];
+  references: DoctorPortalReference[];
+  questions: DoctorPortalQuestion[];
+}
+
+export interface DoctorPortalModule {
+  id: string;
+  title: string;
+  description: string;
+  lessons: DoctorPortalLesson[];
+}
+
+export interface DoctorPortalCourse {
+  title: string;
+  description: string;
+  modules: DoctorPortalModule[];
+}
+
+export interface DoctorPortalQuizSummary {
+  lessonId: string;
+  /** @minimum 0 */
+  score: number;
+  /** @minimum 1 */
+  total: number;
+  attemptedAt: string;
+}
+
+export interface DoctorPortalProgress {
+  completedLessonIds: string[];
+  quizResults: DoctorPortalQuizSummary[];
+}
+
+export interface DoctorPortalState {
+  displayName: string;
+  course: DoctorPortalCourse;
+  progress: DoctorPortalProgress;
+}
+
+export interface DoctorPortalLessonProgressInput {
+  completed: boolean;
+}
+
+export interface DoctorPortalQuizAnswer {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  questionId: string;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  selectedOptionIndex: number;
+}
+
+export interface DoctorPortalQuizInput {
+  /**
+     * @minItems 1
+     * @maxItems 20
+     */
+  answers: DoctorPortalQuizAnswer[];
+}
+
+export interface DoctorPortalQuestionResult {
+  questionId: string;
+  /** @minimum 0 */
+  selectedOptionIndex: number;
+  /** @minimum 0 */
+  correctOptionIndex: number;
+  isCorrect: boolean;
+  explanation: string;
+}
+
+export interface DoctorPortalQuizResult {
+  lessonId: string;
+  /** @minimum 0 */
+  score: number;
+  /** @minimum 1 */
+  total: number;
+  results: DoctorPortalQuestionResult[];
+  progress: DoctorPortalProgress;
+}
+
 export interface StudentStudyTimeHeartbeatResult {
   /**
      * @minimum 0
