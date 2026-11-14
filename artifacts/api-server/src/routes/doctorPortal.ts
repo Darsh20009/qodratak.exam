@@ -50,7 +50,7 @@ const requireDoctorPortalAccount: RequestHandler = async (req, res, next) => {
 
     if (
       !currentUser ||
-      currentUser.role !== "student" ||
+      !["student", "teacher", "parent"].includes(String(currentUser.role)) ||
       currentUser.isActive === false ||
       ![currentUser.phone, currentUser.whatsappPhone].some(
         (phone) => normalizeDoctorPortalPhone(phone) === allowedPhone,

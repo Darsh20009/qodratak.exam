@@ -244,8 +244,9 @@ function AuthenticatedRouteBoundary({ children }: { children: React.ReactNode })
     "/how-it-works",
     "/subscription",
     "/enhanced-subscription",
+    "/doctor-hana",
     "/payment/geidea/return",
-  "/payment/geidea/invoice",
+    "/payment/geidea/invoice",
   ].includes(cleanPath);
 
   useEffect(() => {
