@@ -47,6 +47,29 @@ export function normalizeSaudiPhone(value: unknown) {
   return digits;
 }
 
+export function buildPhoneOtpMessage(
+  phoneInput: unknown,
+  purpose: OtpPurpose,
+  otp: string,
+  doctorPortalAllowedPhone = process.env.DOCTOR_PORTAL_ALLOWED_PHONE,
+) {
+  let isDoctorPortalLogin = false;
+  if (purpose === "login" && doctorPortalAllowedPhone) {
+    try {
+      isDoctorPortalLogin =
+        normalizeSaudiPhone(phoneInput) === normalizeSaudiPhone(doctorPortalAllowedPhone);
+    } catch {
+      isDoctorPortalLogin = false;
+    }
+  }
+
+  if (isDoctorPortalLogin) {
+    return `مرحبًا دكتورة هنا، رمز الدخول إلى مساحتكِ الخاصة في منصة قدراتك هو: ${otp}\nصالح لمدة 10 دقائق. لا تشاركيه مع أحد.`;
+  }
+
+  return `رمز التحقق في منصة قدراتك هو: ${otp}\nصالح لمدة 10 دقائق`;
+}
+
 export async function requestPhoneOtp(phoneInput: unknown, purpose: OtpPurpose) {
   const phone = normalizeSaudiPhone(phoneInput);
   const key = recordKey(phone, purpose);
@@ -69,7 +92,7 @@ export async function requestPhoneOtp(phoneInput: unknown, purpose: OtpPurpose) 
   const otp = crypto.randomInt(1000, 10_000).toString();
   await sendWhatsAppText(
     phone,
-    `رمز التحقق في منصة قدراتك هو: ${otp}\nصالح لمدة 10 دقائق`,
+    buildPhoneOtpMessage(phone, purpose, otp),
     "otp",
   );
   otpRequestHistory.set(phone, [...recentRequests, now]);

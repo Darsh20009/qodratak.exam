@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetDoctorPortal,
@@ -10,20 +11,20 @@ import {
 import type { DoctorPortalQuizResult } from "@workspace/api-client-react";
 import {
   ArrowLeft,
-  Award,
   BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   Clock3,
+  FileDown,
   ExternalLink,
   FileText,
   GraduationCap,
   LockKeyhole,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  X,
 } from "lucide-react";
 
 const doctorThemeStyle = {
@@ -38,6 +39,46 @@ function errorStatus(error: unknown) {
   return undefined;
 }
 
+function downloadLessonNotes(lesson: {
+  id: string;
+  title: string;
+  summary: string;
+  sections: { heading: string; body: string }[];
+  references: { title: string; url: string; license: string }[];
+}) {
+  const lines = [
+    "ملف شرح تأسيسي — مساحة دكتورة هنا",
+    `الدرس: ${lesson.title}`,
+    "",
+    lesson.summary,
+    "",
+    ...lesson.sections.flatMap((section) => [
+      section.heading,
+      section.body,
+      "",
+    ]),
+    "للتوسع والمراجعة:",
+    ...lesson.references.flatMap((reference) => [
+      `- ${reference.title}`,
+      `  ${reference.url}`,
+      `  الترخيص: ${reference.license}`,
+    ]),
+    "",
+    "هذه مادة تعليمية للمذاكرة، وليست تشخيصًا أو إرشادًا لعلاج المرضى.",
+  ];
+  const blob = new Blob([`\uFEFF${lines.join("\n")}`], {
+    type: "text/plain;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `doctor-hana-${lesson.id}-notes.txt`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export default function DoctorPortalPage() {
   const queryClient = useQueryClient();
   const portalQuery = useGetDoctorPortal({
@@ -49,6 +90,7 @@ export default function DoctorPortalPage() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [quizOutcome, setQuizOutcome] = useState<DoctorPortalQuizResult | null>(null);
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
+  const [welcomeOpen, setWelcomeOpen] = useState(true);
 
   const portal = portalQuery.data;
   const lessonIndex = useMemo(
@@ -173,7 +215,6 @@ export default function DoctorPortalPage() {
 
   // No course text is rendered until the server has returned an authorized state.
   if (!portal) return null;
-  const welcomeName = portal.displayName.trim().split(/\s+/)[0] || portal.displayName;
 
   return (
     <main className="doctor-portal min-h-[100dvh] pb-12" style={doctorThemeStyle} dir="rtl" data-testid="doctor-portal-content">
@@ -184,7 +225,7 @@ export default function DoctorPortalPage() {
               <BookOpen size={19} strokeWidth={2.2} />
             </div>
             <div>
-              <p className="text-sm font-extrabold tracking-tight text-foreground">مساحة هنا ياسر</p>
+               <p className="text-sm font-extrabold tracking-tight text-foreground">مساحة دكتورة هنا</p>
               <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">تعلّمك يبدأ من الأساس</p>
             </div>
           </div>
@@ -193,49 +234,6 @@ export default function DoctorPortalPage() {
             مساحة خاصة
           </div>
         </header>
-
-        <section
-          className="relative mt-5 overflow-hidden rounded-[2rem] border border-[hsl(var(--doctor-teal)/.18)] px-5 py-6 text-white shadow-sm sm:px-8 sm:py-8"
-          style={{ background: "linear-gradient(125deg, hsl(164 32% 19%), hsl(164 32% 29%) 58%, hsl(168 36% 37%))" }}
-          aria-labelledby="doctor-welcome-title"
-          data-testid="content-personal-welcome"
-        >
-          <div className="pointer-events-none absolute -left-12 -top-20 h-56 w-56 rounded-full border border-white/10" aria-hidden="true">
-            <div className="absolute inset-7 rounded-full border border-white/10" />
-            <div className="absolute inset-14 rounded-full border border-white/10" />
-          </div>
-          <div className="pointer-events-none absolute bottom-0 left-0 h-24 w-2/3 bg-gradient-to-r from-[hsl(var(--doctor-lime)/.12)] to-transparent blur-2xl" aria-hidden="true" />
-          <div className="relative flex items-center justify-between gap-5">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white/90">
-                <Sparkles size={15} className="text-[hsl(var(--doctor-lime))]" />
-                بداية تستحق الاحتفال
-              </div>
-              <h1 id="doctor-welcome-title" className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
-                مرحبًا دكتورة {welcomeName}
-              </h1>
-              <p className="mt-2 text-sm font-bold text-[hsl(var(--doctor-lime))] sm:text-base">
-                مبروك عليكِ لقب «دكتورة هنا»!
-              </p>
-              <p className="mt-2 max-w-xl text-sm leading-7 text-white/80">
-                جهزنا لكِ مساحة خاصة تبدئين فيها رحلتك الطبية من الصفر؛ درسًا بعد درس، وبخطوات واضحة تحفظ تقدمك.
-              </p>
-              <button
-                type="button"
-                onClick={() => document.getElementById("doctor-lesson-content")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[hsl(var(--doctor-lime))] px-4 text-sm font-extrabold text-[hsl(164_32%_18%)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                ابدئي أول درس <ArrowLeft size={16} />
-              </button>
-            </div>
-            <div className="hidden h-28 w-28 shrink-0 place-items-center rounded-[2rem] border border-white/20 bg-white/10 text-[hsl(var(--doctor-lime))] shadow-inner sm:grid lg:me-4 lg:h-36 lg:w-36">
-              <div className="text-center">
-                <Award size={42} strokeWidth={1.5} className="mx-auto" aria-hidden="true" />
-                <span className="mt-2 block text-xs font-bold text-white/90">لقبكِ الجميل</span>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <section className="relative mt-5 overflow-hidden rounded-[2rem] px-6 py-8 text-white sm:px-10 sm:py-10"
           style={{ background: "linear-gradient(122deg, hsl(164 32% 24%), hsl(168 36% 35%) 58%, hsl(177 31% 40%))" }}
@@ -338,7 +336,18 @@ export default function DoctorPortalPage() {
                     <span className="inline-flex items-center gap-2 rounded-full bg-[hsl(var(--doctor-teal)/.09)] px-3 py-1.5 text-xs font-bold text-[hsl(var(--doctor-teal))]">
                       <BookOpen size={14} /> {activeModule?.title}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Clock3 size={14} /> {currentLesson.estimatedMinutes} دقائق</span>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Clock3 size={14} /> {currentLesson.estimatedMinutes} دقائق</span>
+                      <button
+                        type="button"
+                        onClick={() => downloadLessonNotes(currentLesson)}
+                        aria-label={`تحميل ملف شرح ${currentLesson.title}`}
+                        data-testid={`button-download-notes-${currentLesson.id}`}
+                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--doctor-teal))]"
+                      >
+                        <FileDown size={15} /> تحميل ملف الشرح
+                      </button>
+                    </div>
                   </div>
                   <h2 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-3xl" data-testid={`text-lesson-title-${currentLesson.id}`}>{currentLesson.title}</h2>
                   <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground" data-testid={`text-lesson-summary-${currentLesson.id}`}>{currentLesson.summary}</p>
@@ -482,10 +491,67 @@ export default function DoctorPortalPage() {
             </div>
           </div>
           <p className="mt-3 text-[11px] font-semibold text-muted-foreground sm:mt-0" data-testid="text-welcome-name">
-            أهلاً بكِ، {portal.displayName}
+             أهلاً بكِ، دكتورة هنا
           </p>
         </footer>
       </div>
+      <DialogPrimitive.Root open={welcomeOpen} onOpenChange={setWelcomeOpen}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay
+            className="fixed inset-0 z-[110] bg-slate-950/55 backdrop-blur-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0"
+            data-testid="doctor-welcome-backdrop"
+          />
+          <DialogPrimitive.Content
+            className="fixed left-1/2 top-1/2 z-[111] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[2rem] border border-white/20 p-0 text-white shadow-[0_30px_100px_-24px_rgba(0,0,0,.65)] focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95"
+            style={doctorThemeStyle}
+            aria-describedby="doctor-login-welcome-description"
+            data-testid="dialog-doctor-login-welcome"
+            dir="rtl"
+          >
+            <div className="relative overflow-hidden bg-gradient-to-br from-[hsl(164_32%_18%)] via-[hsl(164_32%_27%)] to-[hsl(168_36%_37%)] px-6 py-8 sm:px-10 sm:py-10">
+              <div className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full border border-white/10" aria-hidden="true">
+                <div className="absolute inset-7 rounded-full border border-white/10" />
+                <div className="absolute inset-14 rounded-full border border-white/10" />
+              </div>
+              <DialogPrimitive.Close asChild>
+                <button
+                  type="button"
+                  aria-label="إغلاق رسالة الترحيب"
+                  className="absolute left-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/10 text-white/90 transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <X size={18} />
+                </button>
+              </DialogPrimitive.Close>
+              <div className="relative text-center">
+                <div className="mx-auto grid h-16 w-16 place-items-center rounded-[1.4rem] border border-white/20 bg-white/10 text-[hsl(var(--doctor-lime))] shadow-inner">
+                  <BookOpen size={29} strokeWidth={1.7} aria-hidden="true" />
+                </div>
+                <p className="mt-5 text-xs font-extrabold tracking-[.18em] text-[hsl(var(--doctor-lime))]">
+                  مساحتك الخاصة · بداية جديدة
+                </p>
+                <DialogPrimitive.Title className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
+                  مرحبًا دكتورة هنا
+                </DialogPrimitive.Title>
+                <DialogPrimitive.Description
+                  id="doctor-login-welcome-description"
+                  className="mx-auto mt-4 max-w-sm text-sm leading-7 text-white/80 sm:text-base"
+                >
+                  سعداء بعودتكِ. مساحتك جاهزة لتكملي رحلتك الطبية خطوةً خطوة، من الأساس وبالسرعة التي تناسبك.
+                </DialogPrimitive.Description>
+                <DialogPrimitive.Close asChild>
+                  <button
+                    type="button"
+                    data-testid="button-enter-doctor-portal"
+                    className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[hsl(var(--doctor-lime))] px-6 text-sm font-extrabold text-[hsl(164_32%_18%)] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    ادخلي إلى مساحتك <ArrowLeft size={17} />
+                  </button>
+                </DialogPrimitive.Close>
+              </div>
+            </div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     </main>
   );
 }
