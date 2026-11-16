@@ -1089,15 +1089,74 @@ export class MongoStorage {
     return updated;
   }
 
-  async transferWallet(fromUserId: string, toUserId: string, toUsername: string, amount: number, note?: string): Promise<void> {
-    const fromWallet = await Wallet.findOne({ userId: fromUserId });
-    if (!fromWallet || fromWallet.balance < amount) throw new Error('رصيد غير كافٍ للتحويل');
-    await Wallet.findOneAndUpdate({ userId: fromUserId }, { $inc: { balance: -amount }, updatedAt: new Date() });
-    await this.ensureWallet(toUserId, toUsername);
-    await Wallet.findOneAndUpdate({ userId: toUserId }, { $inc: { balance: amount }, updatedAt: new Date() });
-    const desc = note || `تحويل لـ ${toUsername}`;
-    await WalletTransaction.create({ userId: fromUserId, type: 'transfer_out', amount, description: desc, toUserId });
-    await WalletTransaction.create({ userId: toUserId, type: 'transfer_in', amount, description: `تحويل من مستخدم`, fromUserId });
+  async transferWallet(
+    fromUserId: string,
+    toUserId: string,
+    toUsername: string,
+    amount: number,
+    note?: string,
+    requestRef?: string,
+  ): Promise<void> {
+    const normalizedAmount = Number(amount);
+    if (!Number.isFinite(normalizedAmount) || normalizedAmount < 1 || normalizedAmount > 10000) {
+      throw new Error('قيمة التحويل غير صحيحة');
+    }
+    if (fromUserId === toUserId) throw new Error('لا يمكن التحويل لنفس الحساب');
+
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        if (requestRef) {
+          const alreadyTransferred = await WalletTransaction.findOne({
+            userId: fromUserId,
+            type: 'transfer_out',
+            ref: requestRef,
+          }).session(session);
+          if (alreadyTransferred) return;
+        }
+        const now = new Date();
+        const fromWallet = await Wallet.findOneAndUpdate(
+          { userId: fromUserId, balance: { $gte: normalizedAmount } },
+          { $inc: { balance: -normalizedAmount }, $set: { updatedAt: now } },
+          { new: true, session },
+        );
+        if (!fromWallet) throw new Error('رصيد غير كافٍ للتحويل');
+
+        const toWallet = await Wallet.findOneAndUpdate(
+          { userId: toUserId },
+          {
+            $inc: { balance: normalizedAmount },
+            $set: { updatedAt: now },
+            $setOnInsert: { username: toUsername, totalEarned: 0 },
+          },
+          { new: true, upsert: true, session, setDefaultsOnInsert: true },
+        );
+        const description = note?.trim() || `تحويل إلى ${toUsername}`;
+        await WalletTransaction.create([
+          {
+            userId: fromUserId,
+            type: 'transfer_out',
+            amount: normalizedAmount,
+            description,
+            balanceAfter: fromWallet.balance,
+            ref: requestRef,
+            toUserId,
+            createdAt: now,
+          },
+          {
+            userId: toUserId,
+            type: 'transfer_in',
+            amount: normalizedAmount,
+            description: 'استقبال تحويل من صديق',
+            balanceAfter: toWallet.balance,
+            fromUserId,
+            createdAt: now,
+          },
+        ], { session });
+      });
+    } finally {
+      await session.endSession();
+    }
   }
 
   async getWalletTransactions(userId: string, limit: number = 50): Promise<any[]> {

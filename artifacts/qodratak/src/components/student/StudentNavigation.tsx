@@ -84,6 +84,14 @@ const DIRECTORY = [
   { group: "حسابي", label: "تثبيت التطبيق", href: "/install", icon: FileText },
 ];
 
+const HIDDEN_CURRICULUM_PATHS = new Set([
+  "/courses",
+  "/tahsili",
+  "/tahsili/sources",
+  "/student-program/qudrat",
+  "/student/foundation-book/quantitative",
+]);
+
 function PrimaryLinks({ onNavigate, path, instance }: { onNavigate?: () => void; path: string; instance: string }) {
   return <nav aria-label="التنقل الرئيسي للطالب" className="space-y-1">
     {PRIMARY.map(({ id, label, href, icon: Icon }) => {
@@ -120,7 +128,8 @@ function MoreDirectory({
   const groups = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase("ar");
     const items = DIRECTORY.filter((item) =>
-      !needle || `${item.group} ${item.label} ${item.href}`.toLocaleLowerCase("ar").includes(needle),
+      !HIDDEN_CURRICULUM_PATHS.has(item.href) &&
+      (!needle || `${item.group} ${item.label} ${item.href}`.toLocaleLowerCase("ar").includes(needle)),
     );
     return Array.from(new Set(items.map((item) => item.group))).map((group) => ({
       group,

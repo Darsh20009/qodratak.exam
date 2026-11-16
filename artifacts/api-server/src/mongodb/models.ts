@@ -1660,6 +1660,75 @@ const walletSchema = new Schema<IWallet>({
 
 export const Wallet = mongoose.model<IWallet>('Wallet', walletSchema);
 
+export interface IWalletGiftPurchase extends Document {
+  requestKey: string;
+  buyerUserId: string;
+  recipientUserId: string;
+  subscriptionId: mongoose.Types.ObjectId;
+  planKey: string;
+  planType: string;
+  amount: number;
+  createdAt: Date;
+}
+
+const walletGiftPurchaseSchema = new Schema<IWalletGiftPurchase>({
+  requestKey: { type: String, required: true },
+  buyerUserId: { type: String, required: true, index: true },
+  recipientUserId: { type: String, required: true, index: true },
+  subscriptionId: { type: Schema.Types.ObjectId, ref: 'Subscription', required: true },
+  planKey: { type: String, required: true },
+  planType: { type: String, required: true },
+  amount: { type: Number, required: true, min: 0 },
+  createdAt: { type: Date, default: Date.now },
+});
+walletGiftPurchaseSchema.index({ buyerUserId: 1, requestKey: 1 }, { unique: true });
+
+export const WalletGiftPurchase = mongoose.model<IWalletGiftPurchase>(
+  'WalletGiftPurchase',
+  walletGiftPurchaseSchema,
+);
+
+export interface IWalletTopUpPayment extends Document {
+  requestKey: string;
+  userId: string;
+  amount: number;
+  currency: string;
+  status: 'pending' | 'paid' | 'failed';
+  paymentStatus: 'session_created' | 'pending' | 'paid' | 'failed';
+  providerMerchantReferenceId: string;
+  providerSessionId?: string;
+  providerOrderId?: string;
+  providerStatus?: string;
+  providerNextCheckAt?: Date;
+  paidAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const walletTopUpPaymentSchema = new Schema<IWalletTopUpPayment>({
+  requestKey: { type: String, required: true },
+  userId: { type: String, required: true, index: true },
+  amount: { type: Number, required: true, min: 0.01 },
+  currency: { type: String, required: true, default: 'SAR' },
+  status: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
+  paymentStatus: { type: String, enum: ['session_created', 'pending', 'paid', 'failed'], default: 'session_created' },
+  providerMerchantReferenceId: { type: String, required: true, unique: true },
+  providerSessionId: { type: String },
+  providerOrderId: { type: String },
+  providerStatus: { type: String },
+  providerNextCheckAt: { type: Date },
+  paidAt: { type: Date },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
+});
+walletTopUpPaymentSchema.index({ userId: 1, requestKey: 1 }, { unique: true });
+walletTopUpPaymentSchema.index({ status: 1, paymentStatus: 1, providerNextCheckAt: 1 });
+
+export const WalletTopUpPayment = mongoose.model<IWalletTopUpPayment>(
+  'WalletTopUpPayment',
+  walletTopUpPaymentSchema,
+);
+
 // ─── SEASONAL EXAM ───
 export interface ISeasonalExam extends Document {
   title: string;

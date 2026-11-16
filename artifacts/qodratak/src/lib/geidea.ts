@@ -44,6 +44,7 @@ export type GeideaPaymentStatus = {
 };
 
 export type GeideaSession = { paymentId: string; sessionId: string; checkoutUrl: string };
+export type GeideaPaymentKind = "subscription" | "wallet_topup";
 
 /** Statuses after which polling must stop. refund_pending is not final but no longer "verifying". */
 export const TERMINAL_STATUSES: GeideaStatus[] = ["paid", "failed", "refunded", "refund_failed", "refund_pending"];
@@ -75,8 +76,14 @@ export function readApiError(error: unknown, fallback: string) {
   return description || fallback;
 }
 
-export async function fetchGeideaPayment(paymentId: string): Promise<GeideaPaymentStatus> {
-  const response = await fetch(`/api/subscription/geidea/payments/${encodeURIComponent(paymentId)}`, {
+export async function fetchGeideaPayment(
+  paymentId: string,
+  kind: GeideaPaymentKind = "subscription",
+): Promise<GeideaPaymentStatus> {
+  const route = kind === "wallet_topup"
+    ? "/api/wallet/geidea/payments"
+    : "/api/subscription/geidea/payments";
+  const response = await fetch(`${route}/${encodeURIComponent(paymentId)}`, {
     credentials: "include",
   });
   const result = await response.json().catch(() => ({}));
@@ -93,7 +100,10 @@ export const SUBSCRIPTION_QUERY_KEYS = [
 ];
 
 /** Server-authoritative payment status with bounded polling. Never creates sessions. */
-export function useGeideaPaymentStatus(paymentId: string | null | undefined) {
+export function useGeideaPaymentStatus(
+  paymentId: string | null | undefined,
+  kind: GeideaPaymentKind = "subscription",
+) {
   const queryClient = useQueryClient();
   const polls = useRef(0);
   const [deadlineExpired, setDeadlineExpired] = useState(false);
@@ -107,12 +117,12 @@ export function useGeideaPaymentStatus(paymentId: string | null | undefined) {
   }, [paymentId]);
 
   const query = useQuery<GeideaPaymentStatus>({
-    queryKey: ["/api/subscription/geidea/payments", paymentId],
+    queryKey: [kind === "wallet_topup" ? "/api/wallet/geidea/payments" : "/api/subscription/geidea/payments", paymentId],
     enabled: Boolean(paymentId),
     // Every request (success or failure) counts toward the cap.
     queryFn: () => {
       polls.current += 1;
-      return fetchGeideaPayment(paymentId as string);
+      return fetchGeideaPayment(paymentId as string, kind);
     },
     refetchInterval: (q) => {
       const status = q.state.data?.status;

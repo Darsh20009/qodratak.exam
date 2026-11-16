@@ -1920,7 +1920,7 @@ export interface QuantitativeBookQuizAnswer {
 export interface QuantitativeBookQuizInput {
   /**
      * @minItems 1
-     * @maxItems 20
+     * @maxItems 25
      */
   answers: QuantitativeBookQuizAnswer[];
   /**

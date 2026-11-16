@@ -9,9 +9,10 @@ export default function GeideaPaymentReturnPage() {
   const search = useSearch();
   const params = new URLSearchParams(search);
   const paymentId = params.get("paymentId") || "";
+  const walletTopUp = params.get("kind") === "wallet_topup";
   const embedded = params.get("embedded") === "1";
   const popup = params.get("popup") === "1";
-  const paymentQuery = useGeideaPaymentStatus(paymentId);
+  const paymentQuery = useGeideaPaymentStatus(paymentId, walletTopUp ? "wallet_topup" : "subscription");
   const status = paymentQuery.data?.status;
   const isPaid = status === "paid";
   const isBad = status === "failed" || status === "refunded" || status === "refund_failed" || status === "refund_pending";
@@ -32,11 +33,24 @@ export default function GeideaPaymentReturnPage() {
     }
   }, [embedded, popup, paymentId, status]);
 
-  const copy = !paymentId
+  const subscriptionCopy = !paymentId
     ? { title: "رابط العودة غير مكتمل", body: "لا يوجد رقم عملية يمكن التحقق منه." }
     : paymentQuery.isError && !status
       ? { title: "تعذر الوصول إلى حالة الدفع", body: "يمكنك إعادة المحاولة؛ لن يتم التفعيل دون تأكيد من Geidea." }
       : statusCopy(status, paymentQuery.pollingExhausted);
+  const copy = walletTopUp
+    ? !paymentId
+      ? { title: "رابط الشحن غير مكتمل", body: "لا يوجد رقم عملية يمكن التحقق منه." }
+      : isPaid
+        ? { title: "تم شحن المحفظة", body: "أكد الخادم نجاح الدفع، وأضيف الرصيد إلى محفظتك. ارجع إلى صفحة المحفظة لإكمال الإهداء." }
+        : status === "failed"
+          ? { title: "لم يكتمل شحن المحفظة", body: "لم تؤكد Geidea نجاح العملية، ولم يُضف رصيد. إذا ظهر مبلغ معلّق لدى البنك، تواصل مع الدعم قبل تكرار الدفع." }
+          : paymentQuery.isError && !status
+            ? { title: "تعذر الوصول إلى حالة الشحن", body: "يمكنك إعادة المحاولة؛ لن يُضف الرصيد دون تأكيد من Geidea." }
+            : paymentQuery.pollingExhausted
+              ? { title: "لم يصل التأكيد بعد", body: "لم نتمكن من حسم العملية خلال عشر دقائق. لا تكرر الدفع؛ أعد التحقق من المحفظة لاحقًا." }
+              : { title: "نتحقق من شحن المحفظة", body: "لن يُضاف الرصيد إلا بعد التحقق من Geidea. لا تكرر الدفع أثناء التحقق." }
+    : subscriptionCopy;
 
   return (
     <main dir="rtl" className={`flex min-h-[100dvh] items-center justify-center bg-background px-4 text-foreground ${embedded ? "py-4" : "py-10"}`}>
@@ -56,7 +70,7 @@ export default function GeideaPaymentReturnPage() {
 
           {paymentQuery.data && (
             <div className="mt-6 space-y-2 rounded-2xl bg-muted p-4 text-right text-sm">
-              <div className="flex justify-between gap-4"><span className="text-muted-foreground">الخطة</span><span className="font-bold">{paymentQuery.data.plan}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-muted-foreground">{walletTopUp ? "العملية" : "الخطة"}</span><span className="font-bold">{paymentQuery.data.plan}</span></div>
               <div className="flex justify-between gap-4"><span className="text-muted-foreground">المبلغ</span><span className="font-bold">{Number(paymentQuery.data.amount).toLocaleString("ar-SA")} ر.س</span></div>
               {isPaid && paymentQuery.data.endDate && (
                 <div className="flex justify-between gap-4"><span className="text-muted-foreground">الاشتراك فعال حتى</span><span className="font-bold">{formatArDate(paymentQuery.data.endDate)}</span></div>
@@ -72,14 +86,14 @@ export default function GeideaPaymentReturnPage() {
 
           {!embedded && (
             <div>
-              <Link href="/" className="mt-7 inline-flex rounded-xl bg-[#FF8A70] px-5 py-3 text-sm font-black text-[#17202C] transition hover:bg-[#ff9b83]">
-                العودة إلى قدراتك
+              <Link href={walletTopUp ? "/wallet" : "/"} className="mt-7 inline-flex rounded-xl bg-[#FF8A70] px-5 py-3 text-sm font-black text-[#17202C] transition hover:bg-[#ff9b83]">
+                {walletTopUp ? "العودة إلى المحفظة" : "العودة إلى قدراتك"}
               </Link>
             </div>
           )}
         </div>
 
-        {isPaid && paymentQuery.data?.invoice && <Invoice {...paymentQuery.data.invoice} />}
+        {!walletTopUp && isPaid && paymentQuery.data?.invoice && <Invoice {...paymentQuery.data.invoice} />}
       </section>
     </main>
   );

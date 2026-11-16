@@ -91,6 +91,11 @@ import {
   verifyPhoneVerificationToken,
 } from '../services/phoneOtpService';
 import { authPhoneStorageCandidates } from '../services/authPhoneLookup';
+import {
+  createWalletSubscriptionGift,
+  findStudentAccountByPhone,
+  WalletGiftError,
+} from '../services/walletGiftService';
 import { sendWhatsAppText } from '../services/whatsappService';
 import { readDeviceTrials, writeDeviceTrials } from '../services/deviceTrialStore';
 import { getClientIp } from '../middleware/sessionIp';
@@ -11102,47 +11107,36 @@ app.post("/api/auth/register", async (req: Request, res: Response) => {
     }
   });
 
-  // In-memory OTP store for wallet transfers: key = userId, value = { otp, expiry, toEmail, amount, note }
-  const walletTransferOTPStore = new Map<string, { otp: string; expiry: Date; toEmail: string; amount: number; note?: string }>();
-
-  // Helper: lookup a user from user.json by email or by id
-  function findFileUser(options: { email?: string; id?: string }): any | null {
-    try {
-      const users: any[] = JSON.parse(fs.readFileSync("attached_assets/user.json", "utf-8"));
-      if (options.email) {
-        const normalized = options.email.trim().toLowerCase();
-        return users.find((u: any) => u.email?.trim().toLowerCase() === normalized) || null;
-      }
-      if (options.id) {
-        return users.find((u: any) => String(u.id) === String(options.id)) || null;
-      }
-    } catch {}
-    return null;
-  }
+  const walletTransferPendingStore = new Map<string, {
+    recipientUserId: string;
+    recipientPhone: string;
+    senderPhone: string;
+    amount: number;
+    note?: string;
+    requestRef: string;
+    expiry: number;
+  }>();
 
   // Step 1: Send OTP to sender before transfer
   app.post("/api/wallet/transfer/send-otp", async (req: Request, res: Response) => {
     const fromUserId = (req as any).session?.userId;
     if (!fromUserId) return res.status(401).json({ error: 'غير مصرح' });
     try {
-      const { toEmail, amount, note } = req.body;
-      if (!toEmail || !amount || amount <= 0) return res.status(400).json({ error: 'بيانات غير صحيحة' });
-      if (amount < 1) return res.status(400).json({ error: 'الحد الأدنى للتحويل ريال واحد' });
-
-      // Verify recipient exists (MongoDB first, then user.json fallback)
-      let recipient: any = await mongoStorage.getUserByEmail(toEmail);
-      if (!recipient) recipient = findFileUser({ email: toEmail });
-      if (!recipient) return res.status(404).json({ error: 'لا يوجد مستخدم بهذا البريد الإلكتروني' });
-      const recipientId = String(recipient.id || recipient._id);
+      const recipientPhone = normalizeSaudiPhone(req.body?.toPhone);
+      const amount = Number(req.body?.amount);
+      const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 200) : "";
+      if (!Number.isFinite(amount) || amount < 1 || amount > 10000 || Math.round(amount * 100) !== amount * 100) {
+        return res.status(400).json({ error: 'أدخل مبلغًا صحيحًا من ريال واحد إلى 10000 ريال' });
+      }
+      const recipient: any = await findStudentAccountByPhone(req.body?.toPhone);
+      const recipientId = String(recipient._id);
       if (recipientId === String(fromUserId)) {
         return res.status(400).json({ error: 'لا يمكن التحويل لنفسك' });
       }
 
-      // Get sender info (MongoDB first, then user.json fallback)
-      let sender: any = await mongoStorage.getUserById(String(fromUserId));
-      if (!sender) sender = findFileUser({ id: String(fromUserId) });
+      const sender: any = await mongoStorage.getUserById(String(fromUserId));
       if (!sender) return res.status(404).json({ error: 'المستخدم غير موجود' });
-      if (!sender.email) return res.status(400).json({ error: 'لا يوجد بريد إلكتروني مرتبط بحسابك' });
+      const senderPhone = normalizeSaudiPhone(sender.whatsappPhone || sender.phone);
 
       // Check wallet balance
       const senderWallet = await mongoStorage.getWallet(String(fromUserId));
@@ -11150,19 +11144,37 @@ app.post("/api/auth/register", async (req: Request, res: Response) => {
         return res.status(400).json({ error: 'رصيدك غير كافٍ لإتمام التحويل' });
       }
 
-      // Generate 4-digit OTP
-      const otp = generateFourDigitOtp();
-      const expiry = new Date(Date.now() + 10 * 60 * 1000);
-
-      // Store OTP
-      walletTransferOTPStore.set(String(fromUserId), { otp, expiry, toEmail, amount: Number(amount), note });
-
-      // Send OTP email to sender
-      await sendOTPEmail(sender.email, sender.name || sender.username || 'عزيزنا', otp);
-
-      res.json({ success: true, maskedEmail: sender.email.replace(/(.{2})(.*)(@.*)/, '$1***$3') });
+      const otpRequest = await requestPhoneOtp(senderPhone, "wallet_transfer");
+      if (!otpRequest.sent) {
+        return res.status(429).json({
+          error: "انتظر قليلًا قبل طلب رمز جديد.",
+          retryAfter: otpRequest.retryAfter,
+        });
+      }
+      walletTransferPendingStore.set(String(fromUserId), {
+        recipientUserId: recipientId,
+        recipientPhone,
+        senderPhone,
+        amount,
+        note,
+        requestRef: crypto.randomUUID(),
+        expiry: Date.now() + 10 * 60 * 1000,
+      });
+      res.json({
+        success: true,
+        maskedPhone: `+${senderPhone.slice(0, 3)} ••• ••• ${senderPhone.slice(-3)}`,
+      });
     } catch (error: any) {
-      res.status(500).json({ error: error.message || 'فشل في إرسال رمز التحقق' });
+      const invalidPhone = error?.message === "INVALID_PHONE";
+      if (error instanceof WalletGiftError) {
+        res.status(error.code === "RECIPIENT_NOT_FOUND" ? 404 : 400).json({ error: error.message });
+        return;
+      }
+      res.status(invalidPhone ? 400 : 503).json({
+        error: invalidPhone
+          ? "أضف رقم جوال سعودي صالحًا إلى حسابك لاستقبال رمز التحويل."
+          : "تعذر إرسال الرمز عبر واتساب الآن؛ حاول لاحقًا.",
+      });
     }
   });
 
@@ -11174,42 +11186,96 @@ app.post("/api/auth/register", async (req: Request, res: Response) => {
       const { otp } = req.body;
       if (!otp) return res.status(400).json({ error: 'رمز التحقق مطلوب' });
 
-      // Validate OTP
-      const stored = walletTransferOTPStore.get(String(fromUserId));
+      const stored = walletTransferPendingStore.get(String(fromUserId));
       if (!stored) return res.status(400).json({ error: 'لم يتم إرسال رمز تحقق — ابدأ العملية من جديد' });
-      if (new Date() > stored.expiry) {
-        walletTransferOTPStore.delete(String(fromUserId));
+      if (Date.now() > stored.expiry) {
+        walletTransferPendingStore.delete(String(fromUserId));
         return res.status(400).json({ error: 'انتهت صلاحية رمز التحقق — أعد إرسال الرمز' });
       }
-      if (stored.otp !== otp.trim()) {
-        return res.status(400).json({ error: 'رمز التحقق غير صحيح' });
+      verifyPhoneOtp(stored.senderPhone, otp, "wallet_transfer", { consume: false });
+      const toUser: any = await findStudentAccountByPhone(stored.recipientPhone);
+      const toUserId = String(toUser._id);
+      if (toUserId !== stored.recipientUserId) {
+        walletTransferPendingStore.delete(String(fromUserId));
+        return res.status(409).json({ error: 'تغير الحساب المرتبط بهذا الرقم؛ ابدأ التحويل من جديد.' });
       }
-
-      const { toEmail, amount, note } = stored;
-
-      // Find recipient user by email (MongoDB first, then user.json fallback)
-      let toUser: any = await mongoStorage.getUserByEmail(toEmail);
-      if (!toUser) toUser = findFileUser({ email: toEmail });
-      if (!toUser) return res.status(404).json({ error: 'لا يوجد مستخدم بهذا البريد الإلكتروني' });
-      const toUserId = String(toUser.id || toUser._id);
       if (toUserId === String(fromUserId)) {
         return res.status(400).json({ error: 'لا يمكن التحويل لنفسك' });
       }
-      const recipientName = toUser.name || toUser.username || toEmail;
+      const recipientName = toUser.fullName || toUser.username || "صديقك";
       await mongoStorage.transferWallet(
         String(fromUserId),
         toUserId,
         recipientName,
-        Number(amount),
-        note
+        stored.amount,
+        stored.note,
+        stored.requestRef,
       );
 
-      // Clear OTP after successful transfer
-      walletTransferOTPStore.delete(String(fromUserId));
+      consumePhoneOtp(stored.senderPhone, "wallet_transfer");
+      walletTransferPendingStore.delete(String(fromUserId));
 
-      res.json({ success: true, message: `تم تحويل ${amount} ريال لـ ${recipientName}` });
+      res.json({ success: true, message: `تم تحويل ${stored.amount} ريال إلى ${recipientName}` });
     } catch (error: any) {
-      res.status(400).json({ error: error.message || 'فشل في التحويل' });
+      const code = error?.message;
+      const message = code === "OTP_INVALID"
+        ? "رمز التحقق غير صحيح."
+        : code === "OTP_EXPIRED"
+          ? "انتهت صلاحية الرمز؛ اطلب رمزًا جديدًا."
+          : code === "OTP_ATTEMPTS_EXCEEDED"
+            ? "تجاوزت عدد المحاولات؛ اطلب رمزًا جديدًا."
+            : error.message || 'فشل في التحويل';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  app.post("/api/wallet/gift-subscription", requireAuth, requireRole("student"), async (req: Request, res: Response) => {
+    const buyerUserId = String((req.session as any).userId || "");
+    if (!buyerUserId) return res.status(401).json({ error: "يجب تسجيل الدخول أولًا" });
+    try {
+      const planKey = String(req.body?.planKey || "");
+      const plan = await getSubscriptionPlanByKey(planKey);
+      if (!plan) return res.status(400).json({ error: "الخطة المختارة غير متاحة للإهداء" });
+      const result = await createWalletSubscriptionGift({
+        buyerUserId,
+        recipientPhone: req.body?.toPhone,
+        plan: {
+          key: plan.key,
+          type: plan.type,
+          priceSar: plan.priceSar,
+          durationDays: plan.durationDays,
+        },
+        requestKey: String(req.body?.requestKey || ""),
+      });
+      res.json({
+        success: true,
+        giftId: String(result.gift._id),
+        plan: result.gift.planType,
+        amount: result.gift.amount,
+        recipientName: result.recipientName || null,
+        startDate: result.startDate || null,
+        endDate: result.endDate || null,
+        alreadyCompleted: result.alreadyCompleted,
+        message: result.alreadyCompleted
+          ? "تم تسجيل هذا الإهداء من قبل."
+          : "تم إهداء الاشتراك وتفعيله للمستلم.",
+      });
+    } catch (error: any) {
+      if (error instanceof WalletGiftError) {
+        const status = error.code === "RECIPIENT_NOT_FOUND" ? 404
+          : error.code === "INSUFFICIENT_WALLET_BALANCE" ? 409
+            : 400;
+        res.status(status).json({
+          error: error.message,
+          code: error.code,
+          balance: error.balance,
+          required: error.required,
+          shortfall: error.shortfall,
+        });
+        return;
+      }
+      console.error("Wallet subscription gift failed:", error);
+      res.status(500).json({ error: "تعذر إتمام إهداء الاشتراك" });
     }
   });
 

@@ -8,6 +8,7 @@
 - [Server session authority](server-session-authority.md) — route access and the home screen must trust the server session, never stale localStorage data.
 - [Device-limit recovery](device-limit-recovery.md) — a verified login may delete one registered device through a short-lived challenge, then continue login safely.
 - [Unified plans and WhatsApp care](unified-plans-whatsapp-care.md) — purchase values use one plan setting; WhatsApp is restricted to queued OTP and essential transactional alerts.
+- [Wallet gifts and navigation](wallet-gifts-and-navigation.md) — sender-funded gifts use verified phone identity; curriculum links hide from More without deleting their routes.
 - [Geidea KSA checkout prerequisites](geidea-ksa-checkout.md) — keep KSA HPP hosts separate from Egypt examples; sandbox code 110/080 indicates online payments need merchant-side enablement.
 - [Dark-mode page contrast](dark-mode-page-contrast.md) — legacy pages use fixed light colors; keep contrast overrides scoped to the shared app surface.
 - [Subscription entitlement consistency](subscription-entitlement-consistency.md) — keep paid access server-derived; trials are account-bound and expire into one daily Qudrat test.

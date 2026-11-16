@@ -1,6 +1,7 @@
 import { User, ExamBooking, TestResult } from '../mongodb/models';
 import { sendStudentWhatsAppNotification } from './studentWhatsAppNotifications';
 import { reconcileOutstandingGeideaPayments, retryGeideaPurchaseNotifications } from './geideaPaymentService';
+import { reconcileOutstandingGeideaWalletTopUps } from './geideaWalletTopUpService';
 import { logger } from '../lib/logger';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
@@ -215,7 +216,13 @@ export function startNotificationScheduler(): void {
     } catch {
       logger.warn("Could not check pending Geidea payments");
     } finally {
-      retryingPurchases = false;
+      try {
+        await reconcileOutstandingGeideaWalletTopUps();
+      } catch {
+        logger.warn("Could not check pending Geidea wallet top-ups");
+      } finally {
+        retryingPurchases = false;
+      }
     }
   };
   setInterval(retryPurchases, 60 * 1000);

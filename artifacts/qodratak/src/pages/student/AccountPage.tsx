@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { Shield, KeyRound, Phone, Crown, CheckCircle2, User, LogOut, Camera, Loader2, ChevronDown } from "lucide-react";
+import { Shield, KeyRound, Phone, Crown, CheckCircle2, User, LogOut, Camera, Loader2, ChevronDown, Wallet } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Link } from "wouter";
 import InstitutionMembershipCard from "@/components/institution/InstitutionMembershipCard";
 import PlatformReviewCard from "@/components/student/PlatformReviewCard";
 import { Label } from "@/components/ui/label";
@@ -117,9 +118,19 @@ export default function AccountPage() {
 
   return (
     <div className="mx-auto max-w-4xl p-5 md:p-8 animate-fade-in space-y-8">
-      <header>
-        <h1 className="text-3xl font-black text-[#0D1B2A] dark:text-white mb-2">حسابي</h1>
-        <p className="text-sm text-muted-foreground">إدارة بياناتك الشخصية واشتراكك وإعدادات الأمان.</p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-black text-[#0D1B2A] dark:text-white mb-2">حسابي</h1>
+          <p className="text-sm text-muted-foreground">إدارة بياناتك الشخصية واشتراكك وإعدادات الأمان.</p>
+        </div>
+        <Link
+          href="/wallet"
+          data-testid="link-account-wallet"
+          className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-primary/20 bg-primary/5 px-4 text-sm font-black text-primary transition-colors hover:bg-primary/10 sm:self-auto"
+        >
+          <Wallet className="h-4 w-4" aria-hidden="true" />
+          محفظة قدراتك
+        </Link>
       </header>
 
       {user.role === "student" && <InstitutionMembershipCard />}

@@ -1,3 +1,6 @@
+import { doctorPortalReferences } from "./doctorPortalReferences";
+import { doctorPortalYearModules } from "./doctorPortalYearCourse";
+
 export type DoctorPortalQuestion = {
   id: string;
   prompt: string;
@@ -23,28 +26,12 @@ export type DoctorPortalModule = {
   lessons: DoctorPortalLesson[];
 };
 
-const anatomyReference = {
-  title: "OpenStax Anatomy & Physiology 2e",
-  url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/1-introduction",
-  license: "مرجع مفتوح؛ اقرأ شروط الإسناد والمشاركة غير التجارية في صفحة الكتاب",
-};
-
-const biologyReference = {
-  title: "OpenStax Biology 2e",
-  url: "https://openstax.org/books/biology-2e/pages/1-introduction",
-  license: "مرجع مفتوح؛ اقرأ شروط الإسناد والمشاركة غير التجارية في صفحة الكتاب",
-};
-
-const chemistryReference = {
-  title: "OpenStax Chemistry 2e",
-  url: "https://openstax.org/books/chemistry-2e/pages/1-introduction",
-  license: "مرجع مفتوح؛ اقرأ شروط الإسناد والمشاركة غير التجارية في صفحة الكتاب",
-};
+const { anatomy: anatomyReference, biology: biologyReference, chemistry: chemistryReference } = doctorPortalReferences;
 
 export const doctorPortalCourse = {
-  title: "مدخل الطب البشري من الصفر",
+  title: "المسار الطبي من التأسيس إلى السنوات الست",
   description:
-    "مسار تأسيسي تعليمي يبدأ بالمفاهيم واللغة العلمية، ثم يبني فهمًا تدريجيًا للجسم. المحتوى للتعلم العام وليس للتشخيص أو علاج المرضى.",
+    "مسار تعليمي عام يبدأ بالأساسيات ثم ينظم العلوم الطبية والسريرية عبر ست مراحل دراسية. ترتيب المقررات يختلف بين الجامعات؛ والمحتوى لا يؤهل للممارسة ولا يقدم تشخيصًا أو علاجًا.",
   modules: [
     {
       id: "getting-started",
@@ -630,6 +617,220 @@ export const doctorPortalCourse = {
         },
       ],
     },
+    {
+      id: "course-lessons",
+      title: "حصص الكورس",
+      description: "حصص منفصلة مرتبة حسب رقمها، تبدأ بالحصة الثانية: Cell Membrane.",
+      lessons: [
+        {
+          id: "cell-membrane-lesson-02",
+          title: "Cell Membrane — الحصة ٢",
+          summary: "شرح مبسّط لغشاء الخلية: تركيبه، بروتيناته، وظائفه، وطريقة انتقال المواد عبره.",
+          estimatedMinutes: 22,
+          sections: [
+            {
+              heading: "ما غشاء الخلية؟",
+              body: "غشاء الخلية هو الحدّ الرقيق الذي يحيط بالخلية ويفصل داخلها عن البيئة الخارجية. يُسمّى أيضًا الغشاء البلازمي أو Plasmalemma. فكّري فيه كبوابة ذكية: يحمي الخلية وينظّم ما يدخل إليها وما يخرج منها. تذكر ورقة الحصة سمكًا تقريبيًا 7.5–10 نانومتر؛ اتبعي الرقم المطلوب في مقررك ومرجع مدرسك.",
+            },
+            {
+              heading: "كيف يبدو تحت المجهر؟",
+              body: "لأن الغشاء رقيق جدًا، يصعب تمييز تفاصيله بالمجهر الضوئي. وتصفه المذكرة تحت المجهر الإلكتروني بشكل ثلاثي الطبقات: داكن، ثم فاتح، ثم داكن. طريقة حفظ سريعة: «داكن ـ فاتح ـ داكن». تذكر الورقة صبغتي Silver (Ag) وPAS، لكنها لا تحدد بوضوح تفسير كل واحدة؛ لذلك تحققي من المقصود مع مدرس المقرر.",
+            },
+            {
+              heading: "الدهون الفسفورية والطبقة الثنائية",
+              body: "يتكوّن الغشاء أساسًا من دهون وبروتينات وكربوهيدرات. للدهون الفسفورية رأس واحد وذيلان: الرأس قطبي محب للماء، والذيلان غير قطبيين كارهان للماء. تنتظم الدهون في طبقتين؛ الرؤوس تواجه الماء خارج الخلية وداخلها، بينما تتجه الذيول إلى الوسط وتلتقي بعضها ببعض. تذكري: الرؤوس تحب الماء، والذيلان يختبئان منه.",
+            },
+            {
+              heading: "الكوليسترول والبروتينات",
+              body: "يوجد الكوليسترول بين ذيول الدهون الفسفورية، ويساعد على تنظيم مرونة الغشاء وثباته. البروتين المتكامل (Integral) يكون مغروسًا في الغشاء، وقد يعبر الطبقتين ويعمل قناة أو ناقلًا. أما البروتين الطرفي (Peripheral) فيلتصق بسطح الغشاء ولا يعبر الطبقة الثنائية، وقد يرتبط بالدعم والهيكل الخلوي. احفظيها: Integral داخل الغشاء، وPeripheral على طرفه.",
+            },
+            {
+              heading: "النفاذية الاختيارية والنقل",
+              body: "الغشاء مرن وليس جدارًا صلبًا، ويسمح لبعض المواد بالعبور أسهل من غيرها؛ وهذا يسمى النفاذية الاختيارية. الأيونات وكثير من الجزيئات القطبية لا تعبر بسهولة عبر قلب الدهون الكاره للماء. تساعدها بروتينات النقل: القناة تفتح ممرًا مناسبًا، والناقل يرتبط بالمادة ويساعد على نقلها، والمضخة تنقل مواد باستخدام الطاقة. الخلاصة: الغشاء يحمي الخلية وينظم تبادل المواد معها.",
+            },
+          ],
+          references: [doctorPortalReferences.cellMembrane],
+          questions: [
+            {
+              id: "cellmembrane-mcq-01",
+              prompt: "أي اسم آخر يُستخدم لغشاء الخلية؟",
+              options: ["السيتوبلازم", "Plasmalemma", "النواة", "الريبوسوم"],
+              correctOptionIndex: 1,
+              explanation: "Plasmalemma هو اسم آخر للغشاء البلازمي المحيط بالخلية.",
+            },
+            {
+              id: "cellmembrane-mcq-02",
+              prompt: "ما اسم الغلاف الغني بالكربوهيدرات على السطح الخارجي؟",
+              options: ["Glycocalyx", "الكوليسترول", "الهيكل الخلوي", "الطبقة الثنائية"],
+              correctOptionIndex: 0,
+              explanation: "Glycocalyx هو الغلاف الكربوهيدراتي الخارجي المرتبط بسطح الغشاء.",
+            },
+            {
+              id: "cellmembrane-mcq-03",
+              prompt: "كيف يظهر النمط ثلاثي الطبقات في المجهر الإلكتروني حسب المذكرة؟",
+              options: ["طبقة واحدة", "داكن ـ فاتح ـ داكن", "أربع طبقات فاتحة", "نقاط فقط"],
+              correctOptionIndex: 1,
+              explanation: "الوصف المذكور هو طبقتان داكنتان بينهما طبقة فاتحة.",
+            },
+            {
+              id: "cellmembrane-mcq-04",
+              prompt: "رأس الدهون الفسفورية يكون عادةً:",
+              options: ["كارهًا للماء", "غير قطبي", "محبًا للماء", "متجنبًا للماء"],
+              correctOptionIndex: 2,
+              explanation: "الرأس قطبي ومحِب للماء، فيواجه الوسط المائي.",
+            },
+            {
+              id: "cellmembrane-mcq-05",
+              prompt: "ذيلا الدهون الفسفورية:",
+              options: ["محبان للماء", "كارهان للماء", "قطبيان", "مشحونان"],
+              correctOptionIndex: 1,
+              explanation: "الذيول غير قطبية وكارهة للماء، لذلك تتجه إلى داخل الغشاء.",
+            },
+            {
+              id: "cellmembrane-mcq-06",
+              prompt: "أين يوجد الكوليسترول غالبًا في الغشاء؟",
+              options: ["بين ذيول الدهون الفسفورية", "داخل النواة", "خارج الخلية فقط", "في الريبوسومات"],
+              correctOptionIndex: 0,
+              explanation: "يوجد الكوليسترول بين ذيول الدهون الفسفورية ويساعد على تنظيم خصائص الغشاء.",
+            },
+            {
+              id: "cellmembrane-mcq-07",
+              prompt: "ما اسم البروتين المغروس داخل الغشاء؟",
+              options: ["طرفي Peripheral", "متكامل Integral", "Glycolipid", "Glycocalyx"],
+              correctOptionIndex: 1,
+              explanation: "البروتين المتكامل يكون مغروسًا في الغشاء، وقد يعبر طبقته الثنائية.",
+            },
+            {
+              id: "cellmembrane-mcq-08",
+              prompt: "ما اسم البروتين الملتصق بسطح الغشاء دون عبوره؟",
+              options: ["متكامل Integral", "طرفي Peripheral", "كوليسترول", "دهون فسفورية"],
+              correctOptionIndex: 1,
+              explanation: "البروتين الطرفي يرتبط بسطح الغشاء ولا يعبر الطبقة الثنائية.",
+            },
+            {
+              id: "cellmembrane-mcq-09",
+              prompt: "ماذا تعني النفاذية الاختيارية؟",
+              options: ["السماح بمرور كل شيء", "منع مرور كل شيء", "تنظيم ما يعبر الغشاء", "أن الغشاء بلا وظيفة"],
+              correctOptionIndex: 2,
+              explanation: "الغشاء يسمح لبعض المواد بالعبور وينظم مرور مواد أخرى.",
+            },
+            {
+              id: "cellmembrane-mcq-10",
+              prompt: "القنوات والناقلات والمضخات تشارك في:",
+              options: ["نقل المواد عبر الغشاء", "تصنيع DNA", "انقسام النواة", "تكوين الريبوسوم"],
+              correctOptionIndex: 0,
+              explanation: "هذه بروتينات تساعد في نقل المواد عبر غشاء الخلية.",
+            },
+            {
+              id: "cellmembrane-fill-01",
+              prompt: "يُسمّى غشاء الخلية أيضًا الغشاء ______ أو Plasmalemma.",
+              options: ["البلازمي", "السيتوبلازمي", "النووي"],
+              correctOptionIndex: 0,
+              explanation: "الاسم البديل هو الغشاء البلازمي.",
+            },
+            {
+              id: "cellmembrane-fill-02",
+              prompt: "الغلاف الخارجي الغني بالكربوهيدرات يسمى ______.",
+              options: ["Glycocalyx", "الكوليسترول", "الهيكل الخلوي"],
+              correctOptionIndex: 0,
+              explanation: "Glycocalyx هو الغلاف الكربوهيدراتي على السطح الخارجي.",
+            },
+            {
+              id: "cellmembrane-fill-03",
+              prompt: "النمط ثلاثي الطبقات هو: داكن، فاتح، ثم ______.",
+              options: ["داكن", "فاتح", "شفاف"],
+              correctOptionIndex: 0,
+              explanation: "الترتيب هو داكن ـ فاتح ـ داكن.",
+            },
+            {
+              id: "cellmembrane-fill-04",
+              prompt: "تتكون الدهون الفسفورية من رأس وذيلين من ______.",
+              options: ["الأحماض الدهنية", "الكربوهيدرات", "الأيونات"],
+              correctOptionIndex: 0,
+              explanation: "للدهون الفسفورية رأس يحتوي مجموعة فوسفات وذيلان من الأحماض الدهنية.",
+            },
+            {
+              id: "cellmembrane-fill-05",
+              prompt: "الرأس ______ (محب للماء)، والذيلان ______ (كارهان للماء).",
+              options: ["محب للماء / كارهان للماء", "كاره للماء / محبان للماء", "غير قطبي / مشحونان"],
+              correctOptionIndex: 0,
+              explanation: "الرأس قطبي محب للماء، والذيلان غير قطبيين كارهين للماء.",
+            },
+            {
+              id: "cellmembrane-fill-06",
+              prompt: "يوجد الكوليسترول بين ______ الدهون الفسفورية.",
+              options: ["ذيول", "رؤوس", "قنوات"],
+              correctOptionIndex: 0,
+              explanation: "يستقر الكوليسترول بين ذيول الدهون الفسفورية.",
+            },
+            {
+              id: "cellmembrane-fill-07",
+              prompt: "البروتينات المغروسة في الغشاء تسمى بروتينات ______.",
+              options: ["متكاملة Integral", "طرفية Peripheral", "ناقلة Carrier"],
+              correctOptionIndex: 0,
+              explanation: "البروتين المغروس في الغشاء هو بروتين متكامل.",
+            },
+            {
+              id: "cellmembrane-fill-08",
+              prompt: "البروتينات الملتصقة بسطح الغشاء تسمى بروتينات ______.",
+              options: ["طرفية Peripheral", "متكاملة Integral", "مضخة Pump"],
+              correctOptionIndex: 0,
+              explanation: "البروتين الطرفي يلتصق بسطح الغشاء دون عبور طبقته الثنائية.",
+            },
+            {
+              id: "cellmembrane-fill-09",
+              prompt: "الخاصية التي تنظم ما يدخل إلى الخلية ويخرج منها هي النفاذية ______.",
+              options: ["الاختيارية", "البسيطة", "الكاملة"],
+              correctOptionIndex: 0,
+              explanation: "تسمى Selective permeability أو النفاذية الاختيارية.",
+            },
+            {
+              id: "cellmembrane-fill-10",
+              prompt: "تساعد القنوات والناقلات والمضخات على ______ عبر الغشاء.",
+              options: ["النقل", "النسخ", "الانقسام"],
+              correctOptionIndex: 0,
+              explanation: "تساعد بروتينات النقل على عبور مواد محددة عبر الغشاء.",
+            },
+            {
+              id: "cellmembrane-review-01",
+              prompt: "أي مجموعة تضم الأسماء الثلاثة المذكورة لغشاء الخلية؟",
+              options: ["غشاء الخلية، الغشاء البلازمي، Plasmalemma", "النواة، السيتوبلازم، الريبوسوم", "قناة، ناقل، مضخة", "رأس، ذيل، كوليسترول"],
+              correctOptionIndex: 0,
+              explanation: "تذكر المذكرة: Cell membrane وPlasma membrane وPlasmalemma.",
+            },
+            {
+              id: "cellmembrane-review-02",
+              prompt: "ما ترتيب الطبقات في وصف المجهر الإلكتروني؟",
+              options: ["داكن ـ فاتح ـ داكن", "فاتح ـ داكن ـ فاتح", "داكن فقط", "أربع طبقات متساوية"],
+              correctOptionIndex: 0,
+              explanation: "الوصف في المذكرة هو Dark - Light - Dark.",
+            },
+            {
+              id: "cellmembrane-review-03",
+              prompt: "أي جزء من الدهون الفسفورية يواجه الماء؟",
+              options: ["الرأس المحب للماء", "الذيول الكارهة للماء", "الكوليسترول فقط", "البروتين الطرفي فقط"],
+              correctOptionIndex: 0,
+              explanation: "تواجه الرؤوس القطبية المحبة للماء السوائل داخل الخلية وخارجها.",
+            },
+            {
+              id: "cellmembrane-review-04",
+              prompt: "أين يستقر الكوليسترول وفق المذكرة؟",
+              options: ["بين ذيول الدهون الفسفورية", "داخل نواة الخلية", "على سطح الخلية فقط", "داخل الريبوسوم"],
+              correctOptionIndex: 0,
+              explanation: "يوجد الكوليسترول بين ذيول الدهون الفسفورية.",
+            },
+            {
+              id: "cellmembrane-review-05",
+              prompt: "ما الفرق الأساسي بين البروتين المتكامل والطرفي؟",
+              options: ["المتكامل مغروس في الغشاء، والطرفي مرتبط بسطحه", "الطرفي يعبر الغشاء دائمًا، والمتكامل خارجه", "كلاهما نوع من الكربوهيدرات", "لا يوجد فرق بينهما"],
+              correctOptionIndex: 0,
+              explanation: "المتكامل مغروس وقد يعبر الطبقة الثنائية؛ الطرفي يرتبط بسطحها.",
+            },
+          ],
+        },
+      ],
+    },
+    ...doctorPortalYearModules,
   ],
 } satisfies {
   title: string;

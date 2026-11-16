@@ -2638,7 +2638,7 @@ components:
         answers:
           type: array
           minItems: 1
-          maxItems: 20
+          maxItems: 25
           items:
             $ref: "#/components/schemas/QuantitativeBookQuizAnswer"
         timeTakenSeconds: { type: number, minimum: 0, maximum: 7200 }

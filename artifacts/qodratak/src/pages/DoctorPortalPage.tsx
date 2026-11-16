@@ -16,6 +16,7 @@ import {
   getEnglishModule,
   type DoctorPortalLanguage,
 } from "./doctorPortalEnglish";
+import { DoctorPortalIllustration } from "./DoctorPortalIllustration";
 import {
   ArrowLeft,
   ArrowRight,
@@ -50,6 +51,7 @@ const doctorPortalArabicUi: Record<keyof typeof doctorPortalEnglish.ui, string> 
   privateSpace: "مساحة خاصة",
   navDashboard: "لوحة التحكم",
   navCurriculum: "المقررات الطبية",
+  navCourseLessons: "حصص الكورس",
   navNotes: "ملفات الشرح",
   navTests: "الاختبارات",
   navProgress: "تقدمي",
@@ -87,7 +89,11 @@ const doctorPortalArabicUi: Record<keyof typeof doctorPortalEnglish.ui, string> 
   progressDescription: "ملخص محفوظ للدروس التي أنهيتِها ونتائج اختباراتك.",
   completed: "مكتملة",
   noResults: "لا توجد نتيجة بعد",
-  courseBadge: "الطب البشري · خطوة بخطوة",
+  courseBadge: "الطب البشري · مسار ست سنوات",
+  courseLessonsBadge: "حصة الكورس · الحصة ٢",
+  courseLessonsTitle: "حصص الكورس",
+  courseLessonsDescription: "الحصة ٢ من Biology Pathway: Cell Membrane. اقرئي الشرح المبسّط ثم أجيبي عن أسئلة الملف كاملة.",
+  downloadCourseFile: "تحميل ملف الحصة",
   courseProgress: "دروس مكتملة",
   pathPercent: "من المسار",
   progressBarLabel: "نسبة إنجاز المسار",
@@ -143,6 +149,7 @@ const doctorPortalArabicUi: Record<keyof typeof doctorPortalEnglish.ui, string> 
 const doctorViews = [
   { id: "dashboard", labelKey: "navDashboard", icon: House },
   { id: "curriculum", labelKey: "navCurriculum", icon: Stethoscope },
+  { id: "course-lessons", labelKey: "navCourseLessons", icon: BookOpen },
   { id: "notes", labelKey: "navNotes", icon: FileDown },
   { id: "tests", labelKey: "navTests", icon: ClipboardCheck },
   { id: "progress", labelKey: "navProgress", icon: BarChart3 },
@@ -178,12 +185,23 @@ function downloadLessonNotes(lesson: {
   title: string;
   summary: string;
   sections: { heading: string; body: string }[];
+  questions: { id: string; prompt: string; options: string[] }[];
   references: { title: string; url: string; license: string }[];
 }, language: DoctorPortalLanguage) {
   const translated = language === "en" ? getEnglishLesson(lesson.id) : undefined;
   const title = translated?.title ?? lesson.title;
   const summary = translated?.summary ?? lesson.summary;
   const sections = translated?.sections ?? lesson.sections;
+  const quizLines = lesson.questions.flatMap((question, index) => {
+    const translatedQuestion = translated?.questions[question.id];
+    return [
+      `${index + 1}. ${translatedQuestion?.prompt ?? question.prompt}`,
+      ...(translatedQuestion?.options ?? question.options).map(
+        (option, optionIndex) => `   ${String.fromCharCode(65 + optionIndex)}. ${option}`,
+      ),
+      "",
+    ];
+  });
   const lines = [
     language === "en" ? "Study notes — Dr. Hana's medical space" : "ملف شرح — مساحة دكتورة هنا",
     `${language === "en" ? "Lesson" : "الدرس"}: ${title}`,
@@ -195,11 +213,14 @@ function downloadLessonNotes(lesson: {
       section.body,
       "",
     ]),
+    language === "en" ? "Lesson quiz (answer key is not included):" : "اختبار الحصة (مفتاح الإجابات غير مرفق):",
+    "",
+    ...quizLines,
     language === "en" ? "Further reading:" : "للتوسع والمراجعة:",
     ...lesson.references.flatMap((reference) => [
       `- ${reference.title}`,
       `  ${reference.url}`,
-      `  ${language === "en" ? "License" : "الترخيص"}: ${language === "en" ? "Check the book page for attribution and sharing terms." : reference.license}`,
+      `  ${language === "en" ? "License" : "الترخيص"}: ${language === "en" ? "External CC BY-NC-SA 4.0 reference; linked for reading only. Text and images are not republished." : reference.license}`,
     ]),
     "",
     language === "en"
@@ -259,8 +280,16 @@ export default function DoctorPortalPage() {
     () => portal?.course.modules.flatMap((module) => module.lessons) ?? [],
     [portal],
   );
+  const courseLessonsModule = portal?.course.modules.find((module) => module.id === "course-lessons");
   const currentLesson =
-    lessonIndex.find((lesson) => lesson.id === activeLessonId) ?? lessonIndex[0];
+    lessonIndex.find((lesson) => lesson.id === activeLessonId) ??
+    (activeView === "course-lessons" ? courseLessonsModule?.lessons[0] : lessonIndex[0]);
+  const visibleModules =
+    activeView === "course-lessons"
+      ? courseLessonsModule
+        ? [courseLessonsModule]
+        : []
+      : portal?.course.modules ?? [];
   const activeModule = portal?.course.modules.find((module) =>
     module.lessons.some((lesson) => lesson.id === currentLesson?.id),
   );
@@ -297,19 +326,26 @@ export default function DoctorPortalPage() {
     language === "en" ? getEnglishLesson(lessonId)?.questions[questionId] : undefined;
 
   const navigateDoctorView = (view: DoctorView, lessonId?: string) => {
+    const resolvedLessonId =
+      view === "course-lessons"
+        ? lessonId ?? courseLessonsModule?.lessons[0]?.id
+        : lessonId;
     const params = new URLSearchParams();
     if (view !== "dashboard") params.set("view", view);
-    if (lessonId) params.set("lesson", lessonId);
+    if (resolvedLessonId) params.set("lesson", resolvedLessonId);
     const query = params.toString();
     setLocation(query ? `/doctor-hana?${query}` : "/doctor-hana");
-    if (lessonId) setActiveLessonId(lessonId);
+    if (resolvedLessonId) setActiveLessonId(resolvedLessonId);
   };
 
   const selectLesson = (lessonId: string) => {
     setActiveLessonId(lessonId);
     setAnswers({});
     setQuizOutcome(null);
-    navigateDoctorView("curriculum", lessonId);
+    const lessonView = courseLessonsModule?.lessons.some((lesson) => lesson.id === lessonId)
+      ? "course-lessons"
+      : "curriculum";
+    navigateDoctorView(lessonView, lessonId);
     window.setTimeout(() => {
       document.getElementById("doctor-lesson-content")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 180);
@@ -318,7 +354,10 @@ export default function DoctorPortalPage() {
   const openLessonQuiz = (lessonId: string) => {
     setAnswers({});
     setQuizOutcome(null);
-    navigateDoctorView("curriculum", lessonId);
+    const lessonView = courseLessonsModule?.lessons.some((lesson) => lesson.id === lessonId)
+      ? "course-lessons"
+      : "curriculum";
+    navigateDoctorView(lessonView, lessonId);
     window.setTimeout(() => {
       document.getElementById("doctor-quiz")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 180);
@@ -678,7 +717,7 @@ export default function DoctorPortalPage() {
               </section>
             )}
 
-            {activeView === "curriculum" && (
+            {(activeView === "curriculum" || activeView === "course-lessons") && (
               <>
         <section className="relative mt-5 overflow-hidden rounded-[2rem] px-6 py-8 text-white sm:px-10 sm:py-10"
           style={{ background: "linear-gradient(122deg, hsl(164 32% 24%), hsl(168 36% 35%) 58%, hsl(177 31% 40%))" }}
@@ -689,13 +728,21 @@ export default function DoctorPortalPage() {
           </div>
           <div className="relative z-10 max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white/90">
-              <GraduationCap size={15} /> {copy.courseBadge}
+              <GraduationCap size={15} /> {activeView === "course-lessons" ? copy.courseLessonsBadge : copy.courseBadge}
             </div>
             <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl" data-testid="text-course-title">
-              {language === "en" ? doctorPortalEnglish.course.title : portal.course.title}
+              {activeView === "course-lessons"
+                ? copy.courseLessonsTitle
+                : language === "en"
+                  ? doctorPortalEnglish.course.title
+                  : portal.course.title}
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-white/75 sm:text-base">
-              {language === "en" ? doctorPortalEnglish.course.description : portal.course.description}
+              {activeView === "course-lessons"
+                ? copy.courseLessonsDescription
+                : language === "en"
+                  ? doctorPortalEnglish.course.description
+                  : portal.course.description}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
               <span className="inline-flex items-center gap-2 text-white/85" data-testid="text-progress-summary">
@@ -729,7 +776,7 @@ export default function DoctorPortalPage() {
             <span className="pb-1 text-xs font-semibold text-muted-foreground">{totalLessons} {copy.lessons}</span>
             </div>
             <div className="space-y-2">
-              {portal.course.modules.map((module, moduleIndex) => {
+              {visibleModules.map((module, moduleIndex) => {
                 const open = expandedModules[module.id] ?? moduleIndex === 0;
                 const moduleDone = module.lessons.filter((lesson) => completedIds.includes(lesson.id)).length;
                 return (
@@ -795,12 +842,13 @@ export default function DoctorPortalPage() {
                         data-testid={`button-download-notes-${currentLesson.id}`}
                         className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--doctor-teal))]"
                       >
-                        <FileDown size={15} /> {copy.downloadNotes}
+                        <FileDown size={15} /> {currentLesson.id === "cell-membrane-lesson-02" ? copy.downloadCourseFile : copy.downloadNotes}
                       </button>
                     </div>
                   </div>
                   <h2 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-3xl" data-testid={`text-lesson-title-${currentLesson.id}`}>{lessonTitle(currentLesson)}</h2>
                   <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground" data-testid={`text-lesson-summary-${currentLesson.id}`}>{lessonSummary(currentLesson)}</p>
+                  <DoctorPortalIllustration lessonId={currentLesson.id} language={language} />
                   <div className="my-7 h-px bg-border" />
                   <div className="space-y-7">
                     {lessonSections(currentLesson).map((section, index) => (
@@ -823,7 +871,7 @@ export default function DoctorPortalPage() {
                               data-testid={`link-reference-${currentLesson.id}-${index}`}
                               className="group inline-flex items-start gap-2 text-sm font-semibold leading-6 text-[hsl(var(--doctor-teal))] hover:underline">
                               <ExternalLink size={14} className="mt-1 shrink-0" />
-                              <span>{reference.title}<span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">{copy.license}: {language === "en" ? "Open textbook; check the book page for attribution and sharing terms." : reference.license}</span></span>
+                              <span>{reference.title}<span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">{copy.license}: {language === "en" ? "External CC BY-NC-SA 4.0 reference; linked for reading only. Text and images are not republished." : reference.license}</span></span>
                             </a>
                           </li>
                         ))}

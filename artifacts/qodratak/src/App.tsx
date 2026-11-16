@@ -660,9 +660,17 @@ function MainLayout({ children }: { children: React.ReactNode }) {
   ];
 
   const normalizedMoreSearch = sidebarMoreSearch.trim().toLocaleLowerCase("ar");
+  const hiddenCurriculumPaths = new Set([
+    "/courses",
+    "/tahsili",
+    "/tahsili/sources",
+    "/student-program/qudrat",
+    "/student/foundation-book/quantitative",
+  ]);
   const filteredMoreNavItems = moreNavItems.filter((item) =>
-    !normalizedMoreSearch ||
-    `${item.group} ${item.name} ${item.description} ${item.href}`.toLocaleLowerCase("ar").includes(normalizedMoreSearch)
+    !hiddenCurriculumPaths.has(item.href) &&
+    (!normalizedMoreSearch ||
+      `${item.group} ${item.name} ${item.description} ${item.href}`.toLocaleLowerCase("ar").includes(normalizedMoreSearch))
   );
   const moreNavGroups = Array.from(new Set(filteredMoreNavItems.map((item) => item.group))).map((group) => ({
     group,

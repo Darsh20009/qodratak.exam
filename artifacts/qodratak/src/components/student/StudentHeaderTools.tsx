@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Brain, CalendarCheck, RotateCcw, Zap } from "lucide-react";
+import { BookOpen, Brain, CalendarCheck, RotateCcw, Zap, Wallet } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -30,6 +30,12 @@ const QUICK_LINKS = [
     description: "راجع خطوات يوم الاختبار",
     href: "/pre-exam-day",
     icon: CalendarCheck,
+  },
+  {
+    label: "محفظة قدراتك",
+    description: "راجع الرصيد أو أكمل عملية الإهداء",
+    href: "/wallet",
+    icon: Wallet,
   },
 ];
 

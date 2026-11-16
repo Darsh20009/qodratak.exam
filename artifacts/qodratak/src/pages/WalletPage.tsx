@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Wallet, ArrowUpRight, ArrowDownLeft, ArrowLeftRight, TrendingUp, Clock, Mail, Send, RefreshCw, ShieldCheck, KeyRound, ChevronRight, CreditCard, Lock, Zap, Eye, EyeOff, Settings } from "lucide-react";
+import { Wallet, ArrowUpRight, ArrowDownLeft, ArrowLeftRight, TrendingUp, Clock, Mail, Send, RefreshCw, ShieldCheck, KeyRound, ChevronRight, CreditCard, Lock, Zap, Eye, EyeOff, Settings, Phone, Gift, ExternalLink, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { readApiError, safeGeideaUrl, useGeideaPaymentStatus } from "@/lib/geidea";
 
 function formatDate(d: string | Date) {
   return new Date(d).toLocaleDateString("ar-SA", {
@@ -28,7 +29,7 @@ function typeLabel(type: string) {
 }
 
 // ─── QODRATAK PAY CARD SECTION ───────────────────────────────
-function QodratakPayCard() {
+export function QodratakPayCard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [showNumber, setShowNumber] = useState(false);
@@ -481,28 +482,47 @@ export default function WalletPage() {
   const queryClient = useQueryClient();
   const [transferOpen, setTransferOpen] = useState(false);
   const [otpStep, setOtpStep] = useState(false);
-  const [maskedEmail, setMaskedEmail] = useState("");
-  const [toEmail, setToEmail] = useState("");
+  const [maskedPhone, setMaskedPhone] = useState("");
+  const [toPhone, setToPhone] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [otp, setOtp] = useState("");
+  const [giftOpen, setGiftOpen] = useState(false);
+  const [giftPhone, setGiftPhone] = useState("");
+  const [giftPlanKey, setGiftPlanKey] = useState("pro");
+  const [giftRequestKey, setGiftRequestKey] = useState(() => window.crypto.randomUUID());
+  const [giftShortfall, setGiftShortfall] = useState(0);
+  const [pendingGift, setPendingGift] = useState<{ toPhone: string; planKey: string; requestKey: string } | null>(null);
+  const [topUpPaymentId, setTopUpPaymentId] = useState("");
+  const [topUpCheckoutUrl, setTopUpCheckoutUrl] = useState("");
+  const [topUpStarting, setTopUpStarting] = useState(false);
+  const [topUpError, setTopUpError] = useState("");
+  const giftResumeRef = useRef(false);
 
   const { data, isLoading } = useQuery<any>({
     queryKey: ["/api/wallet"],
   });
+  const { data: planCatalog } = useQuery<any>({
+    queryKey: ["/api/subscription/plan"],
+  });
+  const giftPlans = (planCatalog?.plans || []).filter((plan: any) =>
+    ["pro", "proLifePlus"].includes(plan.key) && Number(plan.priceSar) > 0,
+  );
+  const topUpPayment = useGeideaPaymentStatus(topUpPaymentId || null, "wallet_topup");
+  const topUpAmount = Math.max(1, Math.round(giftShortfall * 100) / 100);
 
   const closeTransfer = () => {
     setTransferOpen(false);
     setOtpStep(false);
-    setToEmail(""); setAmount(""); setNote(""); setOtp(""); setMaskedEmail("");
+    setToPhone(""); setAmount(""); setNote(""); setOtp(""); setMaskedPhone("");
   };
 
   const sendOtpMutation = useMutation({
     mutationFn: (body: any) => apiRequest("POST", "/api/wallet/transfer/send-otp", body),
     onSuccess: (data: any) => {
-      setMaskedEmail(data.maskedEmail || "");
+      setMaskedPhone(data.maskedPhone || "");
       setOtpStep(true);
-      toast({ title: "📧 تم إرسال الرمز", description: `تحقق من بريدك الإلكتروني ${data.maskedEmail || ""}` });
+      toast({ title: "تم إرسال رمز التحويل", description: `تحقق من واتساب ${data.maskedPhone || ""}` });
     },
     onError: (err: any) => {
       toast({ title: "خطأ", description: err.message || "فشل إرسال رمز التحقق", variant: "destructive" });
@@ -513,13 +533,94 @@ export default function WalletPage() {
     mutationFn: (body: any) => apiRequest("POST", "/api/wallet/transfer", body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/wallet"] });
-      toast({ title: "✅ تم التحويل بنجاح", description: `تم تحويل ${amount} ريال إلى ${toEmail}` });
+      toast({ title: "تم التحويل بنجاح", description: `تم تحويل ${amount} ريال إلى ${toPhone}` });
       closeTransfer();
     },
     onError: (err: any) => {
       toast({ title: "خطأ", description: err.message || "فشل التحويل", variant: "destructive" });
     }
   });
+
+  const giftMutation = useMutation({
+    mutationFn: (body: { toPhone: string; planKey: string; requestKey: string }) =>
+      apiRequest("POST", "/api/wallet/gift-subscription", body).then((response) => response.json()),
+    onSuccess: (result: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/wallet"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/subscription/status"] });
+      setPendingGift(null);
+      setGiftShortfall(0);
+      setTopUpCheckoutUrl("");
+      setTopUpPaymentId("");
+      setGiftOpen(false);
+      toast({
+        title: result.alreadyCompleted ? "تم تسجيل الإهداء" : "تم إهداء الاشتراك",
+        description: result.recipientName
+          ? `تم تفعيل ${result.plan} للمستلم ${result.recipientName}.`
+          : "تم التحقق من الإهداء وتفعيله للمستلم.",
+      });
+    },
+    onError: (error: any) => {
+      const rawMessage = String(error?.message || "");
+      const bodyText = rawMessage.replace(/^\d+:\s*/, "");
+      let details: any = null;
+      try { details = JSON.parse(bodyText); } catch { /* Keep the normal API error. */ }
+      if (details?.code === "INSUFFICIENT_WALLET_BALANCE") {
+        setGiftShortfall(Number(details.shortfall || 0));
+        setPendingGift({ toPhone: giftPhone, planKey: giftPlanKey, requestKey: giftRequestKey });
+        setTopUpError("");
+        return;
+      }
+      toast({
+        title: "تعذر إهداء الاشتراك",
+        description: details?.error || readApiError(error, "تحقق من رقم المستلم وحاول مرة أخرى."),
+        variant: "destructive",
+      });
+    },
+  });
+
+  useEffect(() => {
+    if (topUpPayment.data?.status !== "paid" || !pendingGift || giftResumeRef.current) return;
+    giftResumeRef.current = true;
+    setTopUpCheckoutUrl("");
+    setGiftShortfall(0);
+    queryClient.invalidateQueries({ queryKey: ["/api/wallet"] });
+    giftMutation.mutate(pendingGift);
+  }, [giftMutation, pendingGift, queryClient, topUpPayment.data?.status]);
+
+  const startWalletTopUp = async () => {
+    if (!giftShortfall || topUpStarting) return;
+    const paymentWindow = window.open("about:blank", "_blank");
+    setTopUpStarting(true);
+    setTopUpError("");
+    setTopUpCheckoutUrl("");
+    setTopUpPaymentId("");
+    giftResumeRef.current = false;
+    try {
+      const response = await apiRequest("POST", "/api/wallet/geidea/sessions", {
+        amount: topUpAmount,
+        requestKey: window.crypto.randomUUID(),
+      });
+      const session = await response.json();
+      const checkoutUrl = safeGeideaUrl(session?.checkoutUrl);
+      if (!session?.paymentId || !checkoutUrl) {
+        throw new Error("لم تصل بيانات صفحة الدفع الآمنة من Geidea.");
+      }
+      setTopUpPaymentId(session.paymentId);
+      setTopUpCheckoutUrl(checkoutUrl);
+      if (paymentWindow && !paymentWindow.closed) {
+        paymentWindow.opener = null;
+        paymentWindow.location.replace(checkoutUrl);
+      } else {
+        setTopUpError("تعذر فتح صفحة جديدة تلقائيًا. استخدم زر فتح صفحة الدفع الآمنة.");
+      }
+    } catch (error) {
+      try { if (paymentWindow && !paymentWindow.closed) paymentWindow.close(); } catch { /* Ignore browser restrictions. */ }
+      setTopUpError(readApiError(error, "تعذر بدء شحن المحفظة."));
+    } finally {
+      setTopUpStarting(false);
+    }
+  };
 
   const wallet = data?.wallet;
   const transactions: any[] = data?.transactions || [];
@@ -563,7 +664,7 @@ export default function WalletPage() {
             </span>
             <span className="text-white/70 text-lg mb-1">ر.س</span>
           </div>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <div className="flex items-center gap-2 bg-white/10 rounded-xl px-4 py-2.5 flex-1 min-w-0">
               <TrendingUp className="w-4 h-4 text-emerald-300 flex-shrink-0" />
               <div className="min-w-0">
@@ -571,31 +672,41 @@ export default function WalletPage() {
                 <p className="text-white font-bold">{(wallet?.totalEarned ?? 0).toFixed(2)} ر.س</p>
               </div>
             </div>
-            <Button
-              data-testid="button-open-transfer"
-              onClick={() => setTransferOpen(true)}
-              className="bg-white/20 hover:bg-white/30 text-white border border-white/30 rounded-xl font-bold gap-2 backdrop-blur-sm"
-            >
-              <Send className="w-4 h-4" />
-              تحويل لصديق
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                data-testid="button-open-gift-subscription"
+                disabled={
+                  giftMutation.isPending ||
+                  Boolean(topUpPaymentId && !["failed", "paid"].includes(String(topUpPayment.data?.status || "")))
+                }
+                onClick={() => {
+                  setPendingGift(null);
+                  if (["failed", "paid"].includes(String(topUpPayment.data?.status || ""))) {
+                    setTopUpPaymentId("");
+                    setTopUpCheckoutUrl("");
+                  }
+                  setGiftRequestKey(window.crypto.randomUUID());
+                  setGiftPhone("");
+                  setGiftShortfall(0);
+                  setGiftOpen(true);
+                }}
+                className="bg-white text-emerald-800 hover:bg-white/90 rounded-xl font-bold gap-2"
+              >
+                <Gift className="w-4 h-4" />
+                إهداء اشتراك
+              </Button>
+              <Button
+                data-testid="button-open-transfer"
+                onClick={() => setTransferOpen(true)}
+                className="bg-white/20 hover:bg-white/30 text-white border border-white/30 rounded-xl font-bold gap-2 backdrop-blur-sm"
+              >
+                <Send className="w-4 h-4" />
+                تحويل لصديق
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
-
-      {/* ─── QODRATAK PAY SECTION ─── */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-teal-600 to-emerald-600 flex items-center justify-center">
-            <CreditCard className="w-4 h-4 text-white" />
-          </div>
-          <h2 className="font-bold text-foreground text-base">قدراتك باي</h2>
-          <Badge className="bg-gradient-to-r from-teal-600/10 to-emerald-600/10 text-teal-700 dark:text-teal-700 border border-teal-400 dark:border-teal-400 text-[10px]">
-            بطاقة رقمية
-          </Badge>
-        </div>
-        <QodratakPayCard />
-      </div>
 
       {/* Transactions List */}
       <Card className="rounded-2xl border shadow-sm overflow-hidden">
@@ -670,15 +781,17 @@ export default function WalletPage() {
           {!otpStep ? (
             <div className="space-y-4 pt-1">
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">البريد الإلكتروني للمستلم</label>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">رقم جوال المستلم</label>
                 <div className="relative">
-                  <Mail className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Phone className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
-                    data-testid="input-transfer-email"
-                    type="email"
-                    placeholder="example@email.com"
-                    value={toEmail}
-                    onChange={e => setToEmail(e.target.value)}
+                    data-testid="input-transfer-phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="05XXXXXXXX"
+                    value={toPhone}
+                    onChange={e => setToPhone(e.target.value)}
                     className="pr-9 rounded-xl"
                     dir="ltr"
                   />
@@ -710,8 +823,8 @@ export default function WalletPage() {
               <div className="flex gap-2 pt-1">
                 <Button
                   data-testid="button-send-otp"
-                  onClick={() => sendOtpMutation.mutate({ toEmail, amount: parseFloat(amount), note })}
-                  disabled={!toEmail || !toEmail.includes('@') || !amount || parseFloat(amount) <= 0 || sendOtpMutation.isPending}
+                  onClick={() => sendOtpMutation.mutate({ toPhone, amount: parseFloat(amount), note })}
+                  disabled={!toPhone || !amount || parseFloat(amount) < 1 || sendOtpMutation.isPending}
                   className="flex-1 rounded-xl bg-gradient-to-l from-green-600 to-teal-500 hover:from-green-600 hover:to-teal-500 font-bold gap-2"
                 >
                   <Send className="w-4 h-4" />
@@ -726,7 +839,7 @@ export default function WalletPage() {
               <div className="bg-green-100 dark:bg-green-100/30 border border-green-400 dark:border-green-400/50 rounded-xl p-3 space-y-1.5">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">المستلم</span>
-                  <span className="font-medium text-foreground" dir="ltr">{toEmail}</span>
+                  <span className="font-medium text-foreground" dir="ltr">{toPhone}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">المبلغ</span>
@@ -746,7 +859,7 @@ export default function WalletPage() {
                    رمز التحقق (4 أرقام)
                 </label>
                 <p className="text-xs text-muted-foreground mb-2">
-                  أُرسل رمز إلى بريدك الإلكتروني <span className="font-medium text-foreground" dir="ltr">{maskedEmail}</span>
+                  أُرسل رمز إلى واتساب <span className="font-medium text-foreground" dir="ltr">{maskedPhone}</span>
                 </p>
                 <Input
                   data-testid="input-transfer-otp"
@@ -761,7 +874,7 @@ export default function WalletPage() {
                   autoFocus
                 />
                 <button
-                  onClick={() => sendOtpMutation.mutate({ toEmail, amount: parseFloat(amount), note })}
+                  onClick={() => sendOtpMutation.mutate({ toPhone, amount: parseFloat(amount), note })}
                   disabled={sendOtpMutation.isPending}
                   className="text-xs text-green-700 hover:text-green-700 mt-1.5 block underline underline-offset-2"
                 >
@@ -783,6 +896,184 @@ export default function WalletPage() {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={giftOpen}
+        onOpenChange={(open) => {
+          setGiftOpen(open);
+          if (!open && !topUpPaymentId) {
+            setGiftShortfall(0);
+            setPendingGift(null);
+            setTopUpError("");
+          }
+        }}
+      >
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md rounded-3xl border-border bg-background p-0 text-foreground shadow-2xl" dir="rtl">
+          <div className="bg-gradient-to-l from-emerald-600 via-teal-600 to-cyan-700 p-5 text-white">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-3 text-right text-white">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15">
+                  <Gift className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block text-lg font-black">إهداء اشتراك</span>
+                  <span className="mt-1 block text-xs font-medium text-white/75">أرسل وصولًا تعليميًا كاملًا إلى شخص تهتم به.</span>
+                </span>
+              </DialogTitle>
+            </DialogHeader>
+          </div>
+
+          <div className="space-y-4 p-5">
+            <div>
+              <label htmlFor="gift-recipient-phone" className="mb-1.5 block text-sm font-bold">
+                رقم جوال المستلم المسجل في قدراتك
+              </label>
+              <div className="relative">
+                <Phone className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  id="gift-recipient-phone"
+                  data-testid="input-gift-recipient-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  dir="ltr"
+                  placeholder="05XXXXXXXX"
+                  maxLength={20}
+                  value={giftPhone}
+                  disabled={Boolean(topUpPaymentId && !["failed", "paid"].includes(String(topUpPayment.data?.status || "")))}
+                  onChange={(event) => {
+                    setGiftPhone(event.target.value);
+                    setGiftShortfall(0);
+                    setPendingGift(null);
+                    setGiftRequestKey(window.crypto.randomUUID());
+                    setTopUpError("");
+                  }}
+                  className="h-12 rounded-xl pr-10 text-base"
+                />
+              </div>
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">يجب أن يكون للمستلم حساب طالب مرتبط بهذا الرقم؛ لا يُنشأ حساب أو اشتراك دون تحقق.</p>
+            </div>
+
+            <div>
+              <label htmlFor="gift-plan" className="mb-1.5 block text-sm font-bold">اختر الباقة</label>
+              <select
+                id="gift-plan"
+                data-testid="select-gift-plan"
+                value={giftPlanKey}
+                disabled={!giftPlans.length || Boolean(topUpPaymentId && !["failed", "paid"].includes(String(topUpPayment.data?.status || "")))}
+                onChange={(event) => {
+                  setGiftPlanKey(event.target.value);
+                  setGiftShortfall(0);
+                  setPendingGift(null);
+                  setGiftRequestKey(window.crypto.randomUUID());
+                  setTopUpError("");
+                }}
+                className="h-12 w-full rounded-xl border border-input bg-background px-3 text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-ring"
+              >
+                {giftPlans.map((plan: any) => (
+                  <option key={plan.key} value={plan.key}>
+                    {plan.name} — {Number(plan.priceSar).toLocaleString("ar-SA")} ر.س
+                  </option>
+                ))}
+                {!giftPlans.length && <option value="pro">جاري تحميل الباقات...</option>}
+              </select>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-muted/50 px-4 py-3">
+              <span className="text-sm text-muted-foreground">رصيد المحفظة</span>
+              <span className="font-black tabular-nums">{Number(wallet?.balance ?? 0).toFixed(2)} ر.س</span>
+            </div>
+
+            {giftShortfall > 0 && (
+              <div className="space-y-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
+                <div className="flex items-start gap-3">
+                  <Wallet className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="font-black text-foreground">الرصيد لا يكفي لإتمام الهدية</p>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      اشحن {topUpAmount.toFixed(2)} ر.س عبر صفحة Geidea الآمنة. لن يُضاف الرصيد إلا بعد تأكيد الدفع، وبعدها نكمل الإهداء تلقائيًا.
+                    </p>
+                  </div>
+                </div>
+                {topUpError && <p role="alert" data-testid="status-wallet-topup-error" className="text-sm font-bold text-destructive">{topUpError}</p>}
+                {topUpPaymentId && !["failed", "paid"].includes(String(topUpPayment.data?.status || "")) && (
+                  <div className="rounded-xl bg-background/80 p-3 text-sm">
+                    {topUpPayment.data?.status === "pending" || topUpPayment.data?.status === "session_created"
+                      ? <p className="flex items-center gap-2 font-bold text-foreground">
+                          <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                          ننتظر تأكيد Geidea. لا تكرر الدفع.
+                        </p>
+                      : <p role="alert" className="font-bold text-amber-700 dark:text-amber-300">تعذر الوصول إلى حالة الشحن الآن؛ لن نضيف الرصيد دون تأكيد.</p>}
+                    {(topUpPayment.isError || topUpPayment.pollingExhausted) && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => topUpPayment.recheck()} className="mt-3 rounded-lg">
+                        <RefreshCw className="ml-2 h-4 w-4" /> إعادة التحقق
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {topUpPayment.data?.status === "failed" && (
+                  <p className="text-sm font-bold text-destructive">لم تؤكد Geidea الدفع، ولم يُضف الرصيد.</p>
+                )}
+                {topUpCheckoutUrl && (
+                  <a
+                    href={topUpCheckoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="link-wallet-topup-checkout"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/30 bg-background px-4 text-sm font-black text-primary hover:bg-primary/5"
+                  >
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    فتح صفحة الدفع الآمنة
+                  </a>
+                )}
+                {(!topUpPaymentId || topUpPayment.data?.status === "failed") && (
+                  <Button
+                    type="button"
+                    data-testid="button-start-wallet-topup"
+                    onClick={startWalletTopUp}
+                    disabled={topUpStarting}
+                    className="w-full rounded-xl bg-primary py-5 font-black text-primary-foreground"
+                  >
+                    {topUpStarting ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <CreditCard className="ml-2 h-4 w-4" />}
+                    {topUpStarting ? "جارٍ تجهيز صفحة الدفع..." : `شحن ${topUpAmount.toFixed(2)} ر.س وإكمال الهدية`}
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {topUpPayment.data?.status === "paid" && giftMutation.isPending && (
+              <p role="status" data-testid="status-wallet-gift-completion" className="flex items-center gap-2 rounded-xl bg-emerald-500/10 p-3 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                تم تأكيد الشحن، نكمل تفعيل الاشتراك للمستلم...
+              </p>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              {giftShortfall <= 0 && (
+                <Button
+                  type="button"
+                  data-testid="button-submit-subscription-gift"
+                  onClick={() => giftMutation.mutate({ toPhone: giftPhone, planKey: giftPlanKey, requestKey: giftRequestKey })}
+                  disabled={
+                    !giftPhone.trim() ||
+                    !giftPlanKey ||
+                    giftMutation.isPending ||
+                    !giftPlans.length ||
+                    Boolean(topUpPaymentId && !["failed", "paid"].includes(String(topUpPayment.data?.status || "")))
+                  }
+                  className="flex-1 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-600 font-black text-white hover:from-emerald-700 hover:to-teal-700"
+                >
+                  {giftMutation.isPending ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Gift className="ml-2 h-4 w-4" />}
+                  {giftMutation.isPending ? "جارٍ إتمام الإهداء..." : "تأكيد وإهداء الاشتراك"}
+                </Button>
+              )}
+              <Button type="button" variant="outline" onClick={() => setGiftOpen(false)} className="rounded-xl">
+                إغلاق
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

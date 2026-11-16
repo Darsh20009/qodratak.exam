@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { sendWhatsAppText } from "./whatsappService";
 
-export type OtpPurpose = "signup" | "login" | "parent_signup" | "link_child";
+export type OtpPurpose = "signup" | "login" | "parent_signup" | "link_child" | "wallet_transfer";
 
 interface OtpRecord {
   digest: string;

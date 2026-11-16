@@ -5,7 +5,7 @@ description: Access and provisioning rules for the private introductory medical-
 
 The private medical portal uses the normal sign-in flow. Its one designated account may be provisioned on first login only after a successful WhatsApp OTP; do not expose a public route or create the account from an unverified phone claim.
 
-The learner asked for a complete medical curriculum from zero, written in clear Arabic with a concise but useful explanation file and a knowledge check for each lesson. Do not add interactive medical diagrams. Link or embed verified YouTube lessons only; never download or rehost copyrighted videos. Treat the curriculum as staged work, and do not label a subject complete until its lesson, sources, notes, and assessment are present.
+The learner selected the full six-year medical curriculum, starting from zero in clear Arabic with English translation, lesson notes, quizzes, and original static anatomy or concept diagrams. Do not add interactive medical diagrams. Link or embed verified YouTube lessons only; never download or rehost copyrighted videos. Treat the curriculum as staged work, and do not label a subject complete until its lesson, sources, notes, and assessment are present. Use open sources as external references; do not republish their text or images.
 
 The designated account should land in a separate medical dashboard with only medical navigation, notes, quizzes, and progress—not the general Qudratak aptitude shell. Use the doctor-specific form of address in its welcome and OTP messages.
 

@@ -1,3 +1,12 @@
+import {
+  doctorPortalEnglishYearLessons,
+  doctorPortalEnglishYearModules,
+} from "./doctorPortalEnglishYears";
+import {
+  doctorPortalCourseLessonEnglish,
+  doctorPortalCourseLessonModules,
+} from "./doctorPortalCourseLessonsEnglish";
+
 export type DoctorPortalLanguage = "ar" | "en";
 
 type EnglishQuestion = {
@@ -15,9 +24,9 @@ export type EnglishLesson = {
 
 export const doctorPortalEnglish = {
   course: {
-    title: "Human Medicine: A Beginner's Guide",
+    title: "Medical Learning Path · Six Study Years",
     description:
-      "A step-by-step introduction to scientific ideas, medical language, and how the body works. This is educational material, not diagnosis or patient care.",
+      "A general learning path from foundations through six study stages. University curricula differ; this material does not qualify anyone to practice or provide diagnosis or treatment.",
   },
   modules: {
     "getting-started": {
@@ -52,6 +61,8 @@ export const doctorPortalEnglish = {
       title: "Circulation, Breathing, and Digestion",
       description: "An introduction to transport, gas exchange, and using nutrients.",
     },
+    ...doctorPortalEnglishYearModules,
+    ...doctorPortalCourseLessonModules,
   },
   lessons: {
     "learning-medicine": {
@@ -474,6 +485,8 @@ export const doctorPortalEnglish = {
         },
       },
     },
+    ...doctorPortalEnglishYearLessons,
+    ...doctorPortalCourseLessonEnglish,
   } satisfies Record<string, EnglishLesson>,
   ui: {
     pageTitle: "Dr. Hana's medical space",
@@ -481,6 +494,7 @@ export const doctorPortalEnglish = {
     privateSpace: "Private space",
     navDashboard: "Dashboard",
     navCurriculum: "Medical curriculum",
+    navCourseLessons: "Course Lessons",
     navNotes: "Study notes",
     navTests: "Quizzes",
     navProgress: "My progress",
@@ -518,7 +532,11 @@ export const doctorPortalEnglish = {
     progressDescription: "A saved summary of completed lessons and quiz results.",
     completed: "completed",
     noResults: "No results yet",
-    courseBadge: "Human medicine · step by step",
+    courseBadge: "Human medicine · six-year learning path",
+    courseLessonsBadge: "Course lesson · Lesson 02",
+    courseLessonsTitle: "Course Lessons",
+    courseLessonsDescription: "Lesson 02 of the Biology Pathway: Cell Membrane. Read the simplified guide, then take the full quiz from the lesson handout.",
+    downloadCourseFile: "Download lesson file",
     courseProgress: "of lessons completed",
     pathPercent: "of this path",
     progressBarLabel: "Course completion",
