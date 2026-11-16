@@ -10,7 +10,7 @@ import type { DoctorPortalQuizAnswer } from './doctorPortalQuizAnswer';
 export interface DoctorPortalQuizInput {
   /**
      * @minItems 1
-     * @maxItems 20
+     * @maxItems 25
      */
   answers: DoctorPortalQuizAnswer[];
 }

@@ -10,7 +10,7 @@ import type { QuantitativeBookQuizAnswer } from './quantitativeBookQuizAnswer';
 export interface QuantitativeBookQuizInput {
   /**
      * @minItems 1
-     * @maxItems 25
+     * @maxItems 20
      */
   answers: QuantitativeBookQuizAnswer[];
   /**

@@ -95,7 +95,7 @@ export const submitDoctorPortalQuizBodyAnswersItemQuestionIdMax = 80;
 export const submitDoctorPortalQuizBodyAnswersItemSelectedOptionIndexMin = 0;
 export const submitDoctorPortalQuizBodyAnswersItemSelectedOptionIndexMax = 10;
 
-export const submitDoctorPortalQuizBodyAnswersMax = 20;
+export const submitDoctorPortalQuizBodyAnswersMax = 25;
 
 
 
@@ -1729,7 +1729,7 @@ export const submitQudratQuantitativeBookLessonBodyAnswersItemQuestionIdMax = 80
 export const submitQudratQuantitativeBookLessonBodyAnswersItemSelectedOptionIndexMin = 0;
 export const submitQudratQuantitativeBookLessonBodyAnswersItemSelectedOptionIndexMax = 20;
 
-export const submitQudratQuantitativeBookLessonBodyAnswersMax = 25;
+export const submitQudratQuantitativeBookLessonBodyAnswersMax = 20;
 
 export const submitQudratQuantitativeBookLessonBodyTimeTakenSecondsMin = 0;
 export const submitQudratQuantitativeBookLessonBodyTimeTakenSecondsMax = 7200;
@@ -1885,7 +1885,7 @@ export const submitQudratVerbalBookLessonBodyAnswersItemQuestionIdMax = 80;
 export const submitQudratVerbalBookLessonBodyAnswersItemSelectedOptionIndexMin = 0;
 export const submitQudratVerbalBookLessonBodyAnswersItemSelectedOptionIndexMax = 20;
 
-export const submitQudratVerbalBookLessonBodyAnswersMax = 25;
+export const submitQudratVerbalBookLessonBodyAnswersMax = 20;
 
 export const submitQudratVerbalBookLessonBodyTimeTakenSecondsMin = 0;
 export const submitQudratVerbalBookLessonBodyTimeTakenSecondsMax = 7200;
