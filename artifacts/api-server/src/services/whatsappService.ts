@@ -47,7 +47,9 @@ export type WhatsAppOutboundKind =
   | "institution_welcome"
   | "institution_contract"
   | "admin_question_feedback"
-  | "admin_test_invoice";
+  | "admin_test_invoice"
+  | "admin_monthly_report"
+  | "customer_reward";
 
 const outboundPriorities: Record<WhatsAppOutboundKind, number> = {
   otp: 0,
@@ -65,6 +67,8 @@ const outboundPriorities: Record<WhatsAppOutboundKind, number> = {
   institution_contract: 1,
   admin_question_feedback: 2,
   admin_test_invoice: 2,
+  admin_monthly_report: 3,
+  customer_reward: 1,
 };
 
 const authDir = path.resolve(process.cwd(), ".whatsapp-auth");

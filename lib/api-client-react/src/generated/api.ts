@@ -56,12 +56,19 @@ import type {
   GeideaRefundResult,
   GeideaTransactionList,
   GetFoundationLearningStateParams,
+  GetMonthlyLeaderboardTop3Params,
   GetStudentExamReportsParams,
   HealthStatus,
   ListAdminMediaVideosParams,
   ListGeideaTransactionsParams,
   MobileFreeTestResult,
   MobileFreeTestSubmission,
+  MonthlyLeaderboardAwardsInput,
+  MonthlyLeaderboardAwardsResult,
+  MonthlyLeaderboardSnapshot,
+  PublicMonthlyLeaderboard,
+  PublicMonthlyLeaderboardLeader,
+  PublicMonthlyUserRank,
   QuantitativeBookLesson,
   QuantitativeBookOverview,
   QuantitativeBookQuizInput,
@@ -123,6 +130,231 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetPublicMonthlyLeaderboardUrl = () => {
+
+
+
+
+  return `/api/leaderboard`
+}
+
+/**
+ * @summary List active students ranked by their average test results this month
+ */
+export const getPublicMonthlyLeaderboard = async ( options?: Parameters<typeof customFetch>[1]): Promise<PublicMonthlyLeaderboard> => {
+
+  return customFetch<PublicMonthlyLeaderboard>(getGetPublicMonthlyLeaderboardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicMonthlyLeaderboardQueryKey = () => {
+    return [
+    `/api/leaderboard`
+    ] as const;
+    }
+
+
+export const getGetPublicMonthlyLeaderboardQueryOptions = <TData = Awaited<ReturnType<typeof getPublicMonthlyLeaderboard>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicMonthlyLeaderboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicMonthlyLeaderboardQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicMonthlyLeaderboard>>> = ({ signal }) => getPublicMonthlyLeaderboard({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicMonthlyLeaderboard>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicMonthlyLeaderboardQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicMonthlyLeaderboard>>>
+export type GetPublicMonthlyLeaderboardQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List active students ranked by their average test results this month
+ */
+
+export function useGetPublicMonthlyLeaderboard<TData = Awaited<ReturnType<typeof getPublicMonthlyLeaderboard>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicMonthlyLeaderboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicMonthlyLeaderboardQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMonthlyLeaderboardLeadersUrl = () => {
+
+
+
+
+  return `/api/monthly-winners`
+}
+
+/**
+ * @summary List the leading students by monthly average score
+ */
+export const getMonthlyLeaderboardLeaders = async ( options?: Parameters<typeof customFetch>[1]): Promise<PublicMonthlyLeaderboardLeader[]> => {
+
+  return customFetch<PublicMonthlyLeaderboardLeader[]>(getGetMonthlyLeaderboardLeadersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMonthlyLeaderboardLeadersQueryKey = () => {
+    return [
+    `/api/monthly-winners`
+    ] as const;
+    }
+
+
+export const getGetMonthlyLeaderboardLeadersQueryOptions = <TData = Awaited<ReturnType<typeof getMonthlyLeaderboardLeaders>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMonthlyLeaderboardLeaders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMonthlyLeaderboardLeadersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMonthlyLeaderboardLeaders>>> = ({ signal }) => getMonthlyLeaderboardLeaders({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMonthlyLeaderboardLeaders>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMonthlyLeaderboardLeadersQueryResult = NonNullable<Awaited<ReturnType<typeof getMonthlyLeaderboardLeaders>>>
+export type GetMonthlyLeaderboardLeadersQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List the leading students by monthly average score
+ */
+
+export function useGetMonthlyLeaderboardLeaders<TData = Awaited<ReturnType<typeof getMonthlyLeaderboardLeaders>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMonthlyLeaderboardLeaders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMonthlyLeaderboardLeadersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMonthlyUserRankUrl = (userId: string,) => {
+
+
+
+
+  return `/api/users/${userId}/rank`
+}
+
+export const getMonthlyUserRank = async (userId: string, options?: Parameters<typeof customFetch>[1]): Promise<PublicMonthlyUserRank> => {
+
+  return customFetch<PublicMonthlyUserRank>(getGetMonthlyUserRankUrl(userId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMonthlyUserRankQueryKey = (userId: string,) => {
+    return [
+    `/api/users/${userId}/rank`
+    ] as const;
+    }
+
+
+export const getGetMonthlyUserRankQueryOptions = <TData = Awaited<ReturnType<typeof getMonthlyUserRank>>, TError = ErrorType<unknown>>(userId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMonthlyUserRank>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMonthlyUserRankQueryKey(userId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMonthlyUserRank>>> = ({ signal }) => getMonthlyUserRank(userId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMonthlyUserRank>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMonthlyUserRankQueryResult = NonNullable<Awaited<ReturnType<typeof getMonthlyUserRank>>>
+export type GetMonthlyUserRankQueryError = ErrorType<unknown>
+
+
+
+export function useGetMonthlyUserRank<TData = Awaited<ReturnType<typeof getMonthlyUserRank>>, TError = ErrorType<unknown>>(
+ userId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMonthlyUserRank>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMonthlyUserRankQueryOptions(userId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetDoctorPortalAccessUrl = () => {
 
@@ -4142,6 +4374,161 @@ export const useSendAdminTestInvoice = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getSendAdminTestInvoiceMutationOptions(options));
+    }
+
+export const getGetMonthlyLeaderboardTop3Url = (params: GetMonthlyLeaderboardTop3Params,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/leaderboard/monthly-top3?${stringifiedParams}` : `/api/admin/leaderboard/monthly-top3`
+}
+
+/**
+ * @summary Review monthly top-three results and previously approved rewards
+ */
+export const getMonthlyLeaderboardTop3 = async (params: GetMonthlyLeaderboardTop3Params, options?: Parameters<typeof customFetch>[1]): Promise<MonthlyLeaderboardSnapshot> => {
+
+  return customFetch<MonthlyLeaderboardSnapshot>(getGetMonthlyLeaderboardTop3Url(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMonthlyLeaderboardTop3QueryKey = (params?: GetMonthlyLeaderboardTop3Params,) => {
+    return [
+    `/api/admin/leaderboard/monthly-top3`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMonthlyLeaderboardTop3QueryOptions = <TData = Awaited<ReturnType<typeof getMonthlyLeaderboardTop3>>, TError = ErrorType<void>>(params: GetMonthlyLeaderboardTop3Params, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMonthlyLeaderboardTop3>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMonthlyLeaderboardTop3QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMonthlyLeaderboardTop3>>> = ({ signal }) => getMonthlyLeaderboardTop3(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMonthlyLeaderboardTop3>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMonthlyLeaderboardTop3QueryResult = NonNullable<Awaited<ReturnType<typeof getMonthlyLeaderboardTop3>>>
+export type GetMonthlyLeaderboardTop3QueryError = ErrorType<void>
+
+
+/**
+ * @summary Review monthly top-three results and previously approved rewards
+ */
+
+export function useGetMonthlyLeaderboardTop3<TData = Awaited<ReturnType<typeof getMonthlyLeaderboardTop3>>, TError = ErrorType<void>>(
+ params: GetMonthlyLeaderboardTop3Params, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMonthlyLeaderboardTop3>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMonthlyLeaderboardTop3QueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAwardMonthlyLeaderboardUrl = () => {
+
+
+
+
+  return `/api/admin/leaderboard/award`
+}
+
+/**
+ * @summary Apply an approved monthly leaderboard reward once
+ */
+export const awardMonthlyLeaderboard = async (monthlyLeaderboardAwardsInput: MonthlyLeaderboardAwardsInput, options?: Parameters<typeof customFetch>[1]): Promise<MonthlyLeaderboardAwardsResult> => {
+
+  return customFetch<MonthlyLeaderboardAwardsResult>(getAwardMonthlyLeaderboardUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(monthlyLeaderboardAwardsInput)
+  }
+);}
+
+
+
+
+
+export const getAwardMonthlyLeaderboardMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof awardMonthlyLeaderboard>>, TError,{data: BodyType<MonthlyLeaderboardAwardsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof awardMonthlyLeaderboard>>, TError,{data: BodyType<MonthlyLeaderboardAwardsInput>}, TContext> => {
+
+const mutationKey = ['awardMonthlyLeaderboard'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof awardMonthlyLeaderboard>>, {data: BodyType<MonthlyLeaderboardAwardsInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  awardMonthlyLeaderboard(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AwardMonthlyLeaderboardMutationResult = NonNullable<Awaited<ReturnType<typeof awardMonthlyLeaderboard>>>
+    export type AwardMonthlyLeaderboardMutationBody = BodyType<MonthlyLeaderboardAwardsInput>
+    export type AwardMonthlyLeaderboardMutationError = ErrorType<void>
+
+    /**
+ * @summary Apply an approved monthly leaderboard reward once
+ */
+export const useAwardMonthlyLeaderboard = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof awardMonthlyLeaderboard>>, TError,{data: BodyType<MonthlyLeaderboardAwardsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof awardMonthlyLeaderboard>>,
+        TError,
+        {data: BodyType<MonthlyLeaderboardAwardsInput>},
+        TContext
+      > => {
+      return useMutation(getAwardMonthlyLeaderboardMutationOptions(options));
     }
 
 export const getRefundGeideaTransactionUrl = (id: string,) => {

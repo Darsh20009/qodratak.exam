@@ -341,7 +341,6 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
     enabled: !!(session as any)?.authenticated && !!selectedUser?._id,
   });
   const { data: walletsData, isLoading: walletsLoading, refetch: refetchWallets } = useQuery({ queryKey: ['/api/admin/wallets'], queryFn: () => fetch('/api/admin/wallets', { credentials: 'include' }).then(r => r.json()), enabled: !!(session as any)?.authenticated && activeTab === 'wallets' });
-  const { data: monthlyTop3Data, isLoading: top3Loading, refetch: refetchTop3 } = useQuery({ queryKey: ['/api/admin/leaderboard/monthly-top3'], queryFn: () => fetch('/api/admin/leaderboard/monthly-top3', { credentials: 'include' }).then(r => r.json()), enabled: !!(session as any)?.authenticated && activeTab === 'wallets' });
   const { data: seasonalExamsData, isLoading: seasonalLoading, refetch: refetchSeasonal } = useQuery({ queryKey: ['/api/admin/seasonal-exams'], queryFn: () => fetch('/api/admin/seasonal-exams', { credentials: 'include' }).then(r => r.json()), enabled: !!(session as any)?.authenticated && activeTab === 'seasonal-exams' });
 
   // Test template mutations
@@ -2112,10 +2111,7 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
             <AdminWalletsTab
               walletsData={walletsData}
               walletsLoading={walletsLoading}
-              monthlyTop3Data={monthlyTop3Data}
-              top3Loading={top3Loading}
               refetchWallets={refetchWallets}
-              refetchTop3={refetchTop3}
               toast={toast}
               queryClient={queryClient}
             />

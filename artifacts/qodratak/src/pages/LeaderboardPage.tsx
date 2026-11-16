@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import {
+  getGetMonthlyLeaderboardLeadersQueryKey,
+  getGetMonthlyUserRankQueryKey,
+  getGetPublicMonthlyLeaderboardQueryKey,
+  useGetMonthlyLeaderboardLeaders,
+  useGetMonthlyUserRank,
+  useGetPublicMonthlyLeaderboard,
+} from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Trophy, TrendingUp, TrendingDown, Minus, Medal, Crown, Award, Zap, Star, Brain, Flame, Shield, BarChart3, Target, Clock, CheckCircle } from "lucide-react";
@@ -9,30 +17,28 @@ import confetti from "canvas-confetti";
 import { format } from "date-fns";
 import { ar } from "date-fns/locale";
 
-const GREEN = "#1a7c3e";
-const GREEN_LIGHT = "#e8f5ee";
-const GREEN_BORDER = "#bbf7d0";
+const GREEN = "#287666";
+const GREEN_LIGHT = "#e9f2ee";
+const GREEN_BORDER = "#c4d9d0";
 
 export default function LeaderboardPage() {
   const { user } = useUser();
   const [showCelebration, setShowCelebration] = useState(false);
 
-  const { data: leaderboardData, isLoading: leaderboardLoading } = useQuery<{
-    top10: any[];
-    userContext: any[];
-    userRank: any;
-  }>({ queryKey: ['/api/leaderboard'] });
+  const { data: leaderboardData, isLoading: leaderboardLoading } = useGetPublicMonthlyLeaderboard({
+    query: { queryKey: getGetPublicMonthlyLeaderboardQueryKey() },
+  });
 
   const top10 = leaderboardData?.top10 || [];
   const userContext = leaderboardData?.userContext || [];
 
-  const { data: userRank, isLoading: rankLoading } = useQuery<any>({
-    queryKey: [`/api/users/${user?.id}/rank`],
-    enabled: !!user?.id
+  const rankUserId = String(user?.id || "");
+  const { data: userRank, isLoading: rankLoading } = useGetMonthlyUserRank(rankUserId, {
+    query: { enabled: !!rankUserId, queryKey: getGetMonthlyUserRankQueryKey(rankUserId) },
   });
 
-  const { data: monthlyWinners, isLoading: winnersLoading } = useQuery<any[]>({
-    queryKey: ['/api/monthly-winners'],
+  const { data: monthlyWinners, isLoading: winnersLoading } = useGetMonthlyLeaderboardLeaders({
+    query: { queryKey: getGetMonthlyLeaderboardLeadersQueryKey() },
   });
 
   const { data: userBadges } = useQuery<any[]>({
@@ -75,12 +81,6 @@ export default function LeaderboardPage() {
     return <Minus className="h-4 w-4 text-gray-400" />;
   };
 
-  const getPrizeBg = (rank: number) => {
-    if (rank === 1) return { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', border: '#fbbf24' };
-    if (rank === 2) return { bg: 'linear-gradient(135deg, #9ca3af, #6b7280)', border: '#d1d5db' };
-    return { bg: 'linear-gradient(135deg, #d97706, #b45309)', border: '#f59e0b' };
-  };
-
   const getBadgeIcon = (type: string) => {
     switch (type) {
       case "first_test": return <Shield className="h-4 w-4" />;
@@ -112,41 +112,51 @@ export default function LeaderboardPage() {
           <p className="text-gray-500 text-base">تنافس مع آلاف الطلاب واحصل على مركزك بين الأفضل</p>
         </div>
 
-        {/* Monthly Winners */}
-        {!winnersLoading && monthlyWinners && monthlyWinners.length > 0 && (
-          <Card className="border-2 border-amber-200 bg-amber-50" data-testid="monthly-winners-section">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-xl text-amber-800">
-                <Trophy className="h-5 w-5 text-amber-500" />
-                الفائزون بالشهر الحالي 🏆
-              </CardTitle>
-              <p className="text-sm text-amber-600">المراكز الثلاثة الأولى مع الجوائز المالية</p>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {monthlyWinners.map((winner) => {
-                  const prize = getPrizeBg(winner.rank);
+        {/* Monthly rankings use recorded test averages; no fixed prizes are implied. */}
+        <Card className="overflow-hidden border-[#d8e4dc] bg-[#f4f7f2]" data-testid="monthly-winners-section">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-xl text-[#24463e]">
+              <Trophy className="h-5 w-5 text-[#a77b35]" />
+              ترتيب الشهر حسب متوسط النتائج
+            </CardTitle>
+            <p className="text-sm leading-6 text-[#6b7b72]">يعكس هذا الترتيب نتائج الاختبارات المسجلة على المنصة خلال الشهر، بمتوسط الدرجات وعدد المحاولات.</p>
+          </CardHeader>
+          <CardContent>
+            {winnersLoading ? (
+              <div className="space-y-3" aria-label="جاري تحميل الترتيب الشهري">
+                {[0, 1, 2].map((item) => <div key={item} className="h-[76px] animate-pulse rounded-xl bg-[#e3ebe5]" />)}
+              </div>
+            ) : monthlyWinners && monthlyWinners.length > 0 ? (
+              <div className="space-y-2">
+                {monthlyWinners.slice(0, 3).map((winner: any, index: number) => {
+                  const rank = Number(winner.rank || index + 1);
+                  const average = Number(winner.averageScore ?? winner.averagePercentage ?? winner.average ?? 0);
+                  const tests = Number(winner.testCount ?? winner.totalTests ?? 0);
+                  const displayName = winner.username || winner.displayName || winner.name || "طالب";
                   return (
-                    <div
-                      key={winner.id}
-                      className={cn("relative p-6 rounded-2xl text-white shadow-lg", winner.rank === 1 && "md:-mt-2 ring-2 ring-yellow-300")}
-                      style={{ background: prize.bg, border: `2px solid ${prize.border}` }}
-                      data-testid={`winner-${winner.rank}`}
-                    >
-                      <div className="absolute top-3 right-3">{getRankIcon(winner.rank)}</div>
-                      <div className="text-center space-y-2">
-                        <div className="text-2xl font-black">المركز {winner.rank}</div>
-                        <div className="text-lg font-bold opacity-90">{winner.displayName}</div>
-                        <div className="text-4xl font-black drop-shadow">{winner.prize} ريال</div>
-                        <div className="text-sm bg-black/20 rounded-full px-3 py-1 inline-block">{winner.totalPoints} نقطة</div>
+                    <div key={winner.userId ?? winner.id ?? `${rank}-${index}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-[#dce6df] bg-[#fffefa] p-3 sm:p-4" data-testid={`winner-${rank}`}>
+                      <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-black ${rank === 1 ? "bg-[#e9d9b6] text-[#6f5325]" : "bg-[#e8eeea] text-[#52635a]"}`}>{rank}</div>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-bold text-[#263d35]">{displayName}</p>
+                        <p className="mt-0.5 text-xs text-[#77857d]">{tests} اختبار مسجل</p>
+                      </div>
+                      <div className="shrink-0 text-left" dir="ltr">
+                        <p className="text-xl font-black tabular-nums text-[#287666]">{average.toFixed(1)}%</p>
+                        <p className="text-[10px] font-bold text-[#78877f]" dir="rtl">متوسط النتائج</p>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </CardContent>
-          </Card>
-        )}
+            ) : (
+              <div className="rounded-xl border border-dashed border-[#cdd9d1] bg-[#fffefa] px-5 py-8 text-center">
+                <Trophy className="mx-auto mb-2 h-8 w-8 text-[#9aac9f]" />
+                <p className="font-bold text-[#40574d]">لا توجد نتائج شهرية مؤهلة حتى الآن</p>
+                <p className="mt-1 text-sm text-[#7b8980]">سيظهر الترتيب عند تسجيل نتائج اختبارات موثوقة.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* User Stats */}
         {user && userRank && (
@@ -159,17 +169,17 @@ export default function LeaderboardPage() {
                   <div className="flex items-center justify-center gap-1 mt-1">{userRank.currentRank && getRankChangeIcon(userRank.rankChange || "stable")}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-gray-600 mb-1">إجمالي النقاط</div>
-                  <div className="text-3xl font-black" style={{ color: GREEN }}>{userRank.totalPoints || 0}</div>
+                  <div className="text-xs text-gray-600 mb-1">متوسط الشهر</div>
+                  <div className="text-3xl font-black" style={{ color: GREEN }}>{Number(userRank.averageScore || 0).toFixed(1)}%</div>
                 </div>
                 <div>
-                  <div className="text-xs text-gray-600 mb-1">عدد الاختبارات</div>
-                  <div className="text-3xl font-black text-gray-900">{userRank.totalTests || 0}</div>
+                  <div className="text-xs text-gray-600 mb-1">اختبارات هذا الشهر</div>
+                  <div className="text-3xl font-black text-gray-900">{userRank.testCount ?? userRank.totalTests ?? 0}</div>
                 </div>
                 <div>
                   <div className="text-xs text-gray-600 mb-1">الحالة</div>
                   <div className="text-xl font-black text-gray-900 mt-1">
-                    {!userRank.currentRank ? "🚀 ابدأ الآن" : userRank.rankChange === "up" ? "🔺 صاعد" : userRank.rankChange === "down" ? "🔻 متراجع" : "⚫ ثابت"}
+                    {!userRank.currentRank ? "ابدأ الآن" : userRank.rankChange === "up" ? "صاعد" : userRank.rankChange === "down" ? "متراجع" : "مستقر"}
                   </div>
                 </div>
               </div>
@@ -314,9 +324,11 @@ export default function LeaderboardPage() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg text-gray-900">
               <Trophy className="h-5 w-5 text-amber-500" />
-              التصنيف العام
+              التصنيف الشهري
             </CardTitle>
-            <p className="text-sm text-gray-500">ترتيب أفضل 100 طالب بناءً على النقاط المكتسبة</p>
+            <p className="text-sm text-gray-500">
+              {leaderboardData?.month.label || "هذا الشهر"} · ترتيب أفضل الطلاب حسب متوسط نتائجهم الفعلية
+            </p>
           </CardHeader>
           <CardContent>
             {leaderboardLoading || rankLoading ? (
@@ -328,12 +340,12 @@ export default function LeaderboardPage() {
               <div className="space-y-5">
                 {/* Top 10 */}
                 <div className="space-y-2">
-                  <h3 className="font-bold text-sm text-gray-600 mb-3">🏆 أفضل 10 طلاب</h3>
+                  <h3 className="font-bold text-sm text-gray-600 mb-3">أفضل 10 طلاب</h3>
                   {top10.map((entry, index) => {
                     const isMe = entry.userId === user?.id;
                     return (
                       <div
-                        key={entry.id}
+                        key={entry.userId}
                         className={cn(
                           "flex items-center justify-between p-4 rounded-xl border transition-all",
                           isMe
@@ -354,15 +366,14 @@ export default function LeaderboardPage() {
                             <div className={cn("font-bold text-sm sm:text-base", isMe ? "text-gray-900" : "text-gray-800")}>
                               {entry.username}{isMe && <span className="text-xs mr-1 text-gray-500">(أنت)</span>}
                             </div>
-                            <div className="text-xs text-gray-400">{entry.totalTests} اختبار</div>
+                            <div className="text-xs text-gray-400">{entry.testCount} اختبار</div>
                           </div>
                         </div>
                         <div className="flex items-center gap-4">
                           <div className="text-right">
-                            <div className="text-lg font-black" style={{ color: isMe ? GREEN : '#d97706' }}>{entry.totalPoints}</div>
-                            <div className="text-xs text-gray-400">نقطة</div>
+                            <div className="text-lg font-black" style={{ color: isMe ? GREEN : '#d97706' }}>{Number(entry.averageScore).toFixed(1)}%</div>
+                            <div className="text-xs text-gray-400">متوسط الشهر</div>
                           </div>
-                          <div>{getRankChangeIcon(entry.rankChange)}</div>
                         </div>
                       </div>
                     );
@@ -372,7 +383,7 @@ export default function LeaderboardPage() {
                 {/* User Context */}
                 {user && userRank && !top10.find(e => e.userId === user?.id) && (
                   <div className="space-y-2 pt-4 border-t border-gray-100">
-                    <h3 className="font-bold text-sm text-gray-600 mb-3">📍 ترتيبك الحالي</h3>
+                    <h3 className="font-bold text-sm text-gray-600 mb-3">ترتيبك الحالي</h3>
                     <div
                       className="flex items-center justify-between p-4 rounded-xl border-2"
                       style={{ borderColor: GREEN, background: GREEN_LIGHT }}
@@ -385,13 +396,13 @@ export default function LeaderboardPage() {
                         </div>
                         <div>
                           <div className="font-bold text-sm sm:text-base text-gray-900">{user.username || user.name} <span className="text-xs text-gray-500">(أنت)</span></div>
-                          <div className="text-xs text-gray-500">{userRank.totalTests || 0} اختبار</div>
+                          <div className="text-xs text-gray-500">{userRank.testCount ?? userRank.totalTests ?? 0} اختبار هذا الشهر</div>
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <div className="text-lg font-black" style={{ color: GREEN }}>{userRank.totalPoints || 0}</div>
-                          <div className="text-xs text-gray-400">نقطة</div>
+                          <div className="text-lg font-black" style={{ color: GREEN }}>{Number(userRank.averageScore || 0).toFixed(1)}%</div>
+                          <div className="text-xs text-gray-400">متوسط الشهر</div>
                         </div>
                         <div>{getRankChangeIcon(userRank.rankChange || "stable")}</div>
                       </div>
@@ -399,7 +410,7 @@ export default function LeaderboardPage() {
                     {/* Context neighbors */}
                     {userContext?.filter(e => e.userId !== user?.id).map((entry) => (
                       <div
-                        key={entry.id}
+                        key={entry.userId}
                         className="flex items-center justify-between p-4 rounded-xl border border-gray-100 bg-white hover:bg-gray-50 transition-colors"
                         data-testid={`user-context-entry-${entry.userId}`}
                       >
@@ -409,15 +420,14 @@ export default function LeaderboardPage() {
                           </div>
                           <div>
                             <div className="font-semibold text-sm text-gray-700">{entry.username}</div>
-                            <div className="text-xs text-gray-400">{entry.totalTests} اختبار</div>
+                            <div className="text-xs text-gray-400">{entry.testCount} اختبار</div>
                           </div>
                         </div>
                         <div className="flex items-center gap-4">
                           <div className="text-right">
-                            <div className="text-lg font-black text-amber-600">{entry.totalPoints}</div>
-                            <div className="text-xs text-gray-400">نقطة</div>
+                            <div className="text-lg font-black text-amber-600">{Number(entry.averageScore).toFixed(1)}%</div>
+                            <div className="text-xs text-gray-400">متوسط الشهر</div>
                           </div>
-                          <div>{getRankChangeIcon(entry.rankChange)}</div>
                         </div>
                       </div>
                     ))}
@@ -431,14 +441,14 @@ export default function LeaderboardPage() {
                     <Crown className="h-5 w-5" style={{ color: GREEN }} />
                     <div>
                       <div className="font-bold text-gray-900">{user.username || user.name} (أنت)</div>
-                      <div className="text-xs text-gray-500">{userRank.totalTests || 0} اختبار</div>
+                      <div className="text-xs text-gray-500">{userRank.testCount ?? userRank.totalTests ?? 0} اختبار هذا الشهر</div>
                     </div>
                   </div>
-                  <div className="text-xl font-black" style={{ color: GREEN }}>{userRank.totalPoints || 0} نقطة</div>
+                  <div className="text-xl font-black" style={{ color: GREEN }}>{Number(userRank.averageScore || 0).toFixed(1)}% متوسط الشهر</div>
                 </div>
                 <div className="text-center py-6">
                   <Trophy className="h-10 w-10 mx-auto mb-2" style={{ color: GREEN }} />
-                  <p className="text-gray-600">أنت أول المتنافسين! 🎉</p>
+                  <p className="text-gray-600">أنت أول المتنافسين</p>
                   <p className="text-gray-400 text-sm mt-1">شارك هذا الإنجاز مع أصدقائك</p>
                 </div>
               </div>

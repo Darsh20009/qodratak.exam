@@ -576,6 +576,7 @@ const testResultSchema = new Schema<ITestResult>({
 });
 
 testResultSchema.index({ userId: 1, completedAt: -1 });
+testResultSchema.index({ completedAt: 1, userId: 1 });
 testResultSchema.index({ userId: 1, testId: 1, completedAt: -1 });
 testResultSchema.index({ userId: 1, program: 1, completedAt: -1 });
 testResultSchema.pre('save', function () {
@@ -792,6 +793,73 @@ const leaderboardEntrySchema = new Schema<ILeaderboardEntry>({
   averageScore: { type: Number, default: 0 },
   lastUpdated: { type: Date, default: Date.now },
 });
+
+export interface IMonthlyLeaderboardAward extends Document {
+  awardKey: string;
+  monthKey: string;
+  userId: string;
+  username: string;
+  rank: number;
+  rewardType: 'wallet' | 'subscription';
+  amount?: number;
+  months?: number;
+  status: 'pending' | 'applying' | 'applied' | 'failed';
+  walletBalance?: number;
+  subscriptionId?: mongoose.Types.ObjectId;
+  appliedBy?: string;
+  appliedAt?: Date;
+  whatsappStatus: 'pending' | 'sending' | 'sent' | 'failed' | 'skipped';
+  whatsappAttempts: number;
+  whatsappUpdatedAt?: Date;
+  leaseExpiresAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const monthlyLeaderboardAwardSchema = new Schema<IMonthlyLeaderboardAward>({
+  awardKey: { type: String, required: true, unique: true },
+  monthKey: { type: String, required: true, index: true },
+  userId: { type: String, required: true, index: true },
+  username: { type: String, required: true },
+  rank: { type: Number, required: true, min: 1, max: 3 },
+  rewardType: { type: String, enum: ['wallet', 'subscription'], required: true },
+  amount: { type: Number, min: 0 },
+  months: { type: Number, min: 1, max: 12 },
+  status: { type: String, enum: ['pending', 'applying', 'applied', 'failed'], default: 'pending', index: true },
+  walletBalance: { type: Number },
+  subscriptionId: { type: Schema.Types.ObjectId, ref: 'Subscription' },
+  appliedBy: { type: String },
+  appliedAt: { type: Date },
+  whatsappStatus: { type: String, enum: ['pending', 'sending', 'sent', 'failed', 'skipped'], default: 'pending', index: true },
+  whatsappAttempts: { type: Number, default: 0 },
+  whatsappUpdatedAt: { type: Date },
+  leaseExpiresAt: { type: Date },
+}, { timestamps: true });
+monthlyLeaderboardAwardSchema.index({ monthKey: 1, userId: 1 }, { unique: true });
+
+const monthlyLeaderboardReportSchema = new Schema<IMonthlyLeaderboardReport>({
+  monthKey: { type: String, required: true, unique: true },
+  year: { type: Number, required: true },
+  month: { type: Number, required: true },
+  status: { type: String, enum: ['sending', 'sent', 'failed'], required: true, index: true },
+  attempts: { type: Number, default: 0 },
+  sentAt: { type: Date },
+  leaseExpiresAt: { type: Date },
+  lastError: { type: String },
+}, { timestamps: true });
+
+export interface IMonthlyLeaderboardReport extends Document {
+  monthKey: string;
+  year: number;
+  month: number;
+  status: 'sending' | 'sent' | 'failed';
+  attempts: number;
+  sentAt?: Date;
+  leaseExpiresAt?: Date;
+  lastError?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
 
 export interface IPaperModelResult extends Document {
   userId: mongoose.Types.ObjectId;
@@ -1555,6 +1623,14 @@ export const TahsiliUnscoredPracticeAttempt = mongoose.models['TahsiliUnscoredPr
 export const ChatMessage = mongoose.model<IChatMessage>('ChatMessage', chatMessageSchema);
 export const ActivityLog = mongoose.model<IActivityLog>('ActivityLog', activityLogSchema);
 export const LeaderboardEntry = mongoose.model<ILeaderboardEntry>('LeaderboardEntry', leaderboardEntrySchema);
+export const MonthlyLeaderboardAward = mongoose.model<IMonthlyLeaderboardAward>(
+  'MonthlyLeaderboardAward',
+  monthlyLeaderboardAwardSchema,
+);
+export const MonthlyLeaderboardReport = mongoose.model<IMonthlyLeaderboardReport>(
+  'MonthlyLeaderboardReport',
+  monthlyLeaderboardReportSchema,
+);
 export const PaperModelResult = mongoose.model<IPaperModelResult>('PaperModelResult', paperModelResultSchema);
 export const Badge = mongoose.model<IBadge>('Badge', badgeSchema);
 export const UserBadge = mongoose.model<IUserBadge>('UserBadge', userBadgeSchema);
@@ -1647,6 +1723,7 @@ export interface IWallet extends Document {
   username: string;
   balance: number;
   totalEarned: number;
+  appliedRewardKeys: string[];
   updatedAt: Date;
 }
 
@@ -1655,6 +1732,7 @@ const walletSchema = new Schema<IWallet>({
   username: { type: String, default: '' },
   balance: { type: Number, default: 0 },
   totalEarned: { type: Number, default: 0 },
+  appliedRewardKeys: { type: [String], default: [] },
   updatedAt: { type: Date, default: Date.now },
 });
 

@@ -2,32 +2,41 @@ import { useState, useEffect, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Wallet, Trophy, Gift, RefreshCw, Plus, Search, Star, UserCheck, X, Minus } from 'lucide-react';
+import { Wallet, Trophy, Gift, RefreshCw, Plus, Search, Star, UserCheck, X, Minus, CheckCircle2, Clock3 } from 'lucide-react';
+import {
+  getGetMonthlyLeaderboardTop3QueryKey,
+  useAwardMonthlyLeaderboard,
+  useGetMonthlyLeaderboardTop3,
+} from '@workspace/api-client-react';
 
-function formatDate(d: string | Date) {
-  return new Date(d).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' });
-}
+type MonthlyRewardInput = {
+  userId: string;
+  rank: number;
+  rewardType: 'wallet' | 'subscription';
+  amount?: number;
+  months?: number;
+};
 
 interface Props {
   walletsData: any[];
   walletsLoading: boolean;
-  monthlyTop3Data: any[];
-  top3Loading: boolean;
   refetchWallets: () => void;
-  refetchTop3: () => void;
   toast: (opts: any) => void;
   queryClient: any;
 }
 
-export default function AdminWalletsTab({ walletsData = [], walletsLoading, monthlyTop3Data = [], top3Loading, refetchWallets, refetchTop3, toast, queryClient }: Props) {
+export default function AdminWalletsTab({ walletsData = [], walletsLoading, refetchWallets, toast, queryClient }: Props) {
   const [search, setSearch] = useState('');
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showRewardDialog, setShowRewardDialog] = useState(false);
+  const [confirmAwards, setConfirmAwards] = useState(false);
+  const currentDate = new Date();
+  const [awardMonth, setAwardMonth] = useState(currentDate.getMonth() + 1);
+  const [awardYear, setAwardYear] = useState(currentDate.getFullYear());
   const [addForm, setAddForm] = useState({ userId: '', username: '', amount: '', description: '' });
-  const [rewards, setRewards] = useState<Record<string, string>>({});
+  const [rewards, setRewards] = useState<Record<string, { rewardType: 'wallet' | 'subscription'; amount: string; months: string }>>({});
 
   const [studentSearch, setStudentSearch] = useState('');
   const [studentResults, setStudentResults] = useState<any[]>([]);
@@ -39,6 +48,20 @@ export default function AdminWalletsTab({ walletsData = [], walletsLoading, mont
 
   const [showDeductDialog, setShowDeductDialog] = useState(false);
   const [deductForm, setDeductForm] = useState({ userId: '', username: '', amount: '', description: '' });
+  const monthlyTop3Query = useGetMonthlyLeaderboardTop3(
+    { month: awardMonth, year: awardYear },
+    { query: { queryKey: getGetMonthlyLeaderboardTop3QueryKey({ month: awardMonth, year: awardYear }), staleTime: 15_000 } },
+  );
+  const top3 = monthlyTop3Query.data;
+  const winners = top3?.winners ?? [];
+  const alreadyAwarded = (userId: string) => top3?.awards?.some((award) =>
+    award.userId === userId && !['failed'].includes(award.status.toLowerCase()),
+  ) ?? false;
+
+  useEffect(() => {
+    setRewards({});
+    setConfirmAwards(false);
+  }, [awardMonth, awardYear]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -103,7 +126,7 @@ export default function AdminWalletsTab({ walletsData = [], walletsLoading, mont
     },
     onSuccess: (d) => {
       if (d.success) {
-        toast({ title: '✅ تم إضافة الرصيد', description: `تمت إضافة ${addForm.amount} ر.س بنجاح` });
+        toast({ title: 'تم إضافة الرصيد', description: `تمت إضافة ${addForm.amount} ر.س بنجاح` });
         refetchWallets();
         setShowAddDialog(false);
         setAddForm({ userId: '', username: '', amount: '', description: '' });
@@ -116,22 +139,31 @@ export default function AdminWalletsTab({ walletsData = [], walletsLoading, mont
     onError: () => toast({ title: 'فشل', variant: 'destructive' }),
   });
 
-  const rewardTop3Mutation = useMutation({
-    mutationFn: async (rewardsArr: any[]) => {
-      const res = await fetch('/api/admin/wallet/reward-top3', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rewards: rewardsArr }), credentials: 'include' });
-      return res.json();
-    },
-    onSuccess: (d) => {
-      if (d.success) {
-        toast({ title: '🏆 تم توزيع المكافآت', description: `تم تكريم ${d.results?.length} طالب` });
+  const rewardTop3Mutation = useAwardMonthlyLeaderboard({
+    mutation: {
+      onSuccess: (result) => {
+        const applied = result.results.filter((item) => item.success && !item.alreadyInProgress).length;
+        const failures = result.results.filter((item) => !item.success);
+        const inProgress = result.results.filter((item) => item.alreadyInProgress);
         refetchWallets();
-        refetchTop3();
-        setShowRewardDialog(false);
-      } else {
-        toast({ title: 'خطأ', description: d.error, variant: 'destructive' });
-      }
+        void monthlyTop3Query.refetch();
+        void queryClient.invalidateQueries({ queryKey: getGetMonthlyLeaderboardTop3QueryKey({ month: awardMonth, year: awardYear }) });
+        if (failures.length) {
+          toast({
+            title: 'تعذر اعتماد بعض المكافآت',
+            description: `${applied} تمت، وتعذر اعتماد ${failures.length}. ${failures[0]?.error || ''}`,
+            variant: 'destructive',
+          });
+        } else if (inProgress.length) {
+          toast({ title: 'المكافآت قيد المعالجة', description: 'حدّث القائمة بعد قليل للتأكد من حالتها.' });
+        } else {
+          toast({ title: 'تم اعتماد المكافآت', description: `تمت معالجة ${applied} مكافأة` });
+          setShowRewardDialog(false);
+          setConfirmAwards(false);
+        }
+      },
+      onError: (error) => toast({ title: 'فشل في اعتماد المكافآت', description: error.message, variant: 'destructive' }),
     },
-    onError: () => toast({ title: 'فشل في التوزيع', variant: 'destructive' }),
   });
 
   const deductMutation = useMutation({
@@ -141,7 +173,7 @@ export default function AdminWalletsTab({ walletsData = [], walletsLoading, mont
     },
     onSuccess: (d) => {
       if (d.success) {
-        toast({ title: '✅ تم الخصم', description: `تم خصم ${deductForm.amount} ر.س بنجاح` });
+        toast({ title: 'تم الخصم', description: `تم خصم ${deductForm.amount} ر.س بنجاح` });
         refetchWallets();
         setShowDeductDialog(false);
         setDeductForm({ userId: '', username: '', amount: '', description: '' });
@@ -156,7 +188,22 @@ export default function AdminWalletsTab({ walletsData = [], walletsLoading, mont
     !search || w.username?.includes(search) || w.userId?.includes(search)
   );
 
-  const rankMedal = (i: number) => ['🥇', '🥈', '🥉'][i] ?? `${i + 1}`;
+  const rewardPayload = (): { month: number; year: number; awards: MonthlyRewardInput[] } => {
+    const awards: MonthlyRewardInput[] = [];
+    winners.forEach((winner, index) => {
+      if (alreadyAwarded(winner.userId)) return;
+      const setting = rewards[winner.userId];
+      if (!setting) return;
+      if (setting.rewardType === 'wallet') {
+        const amount = Number(setting.amount);
+        if (Number.isFinite(amount) && amount > 0) awards.push({ userId: winner.userId, rank: index + 1, rewardType: 'wallet', amount });
+        return;
+      }
+      const months = Number(setting.months);
+      if (Number.isInteger(months) && months > 0) awards.push({ userId: winner.userId, rank: index + 1, rewardType: 'subscription', months });
+    });
+    return { month: awardMonth, year: awardYear, awards };
+  };
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -168,7 +215,7 @@ export default function AdminWalletsTab({ walletsData = [], walletsLoading, mont
           <p className="text-slate-400 text-sm mt-1">إدارة محافظ الطلاب وتوزيع المكافآت الشهرية</p>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button size="sm" variant="outline" className="border-slate-700 text-slate-300 hover:bg-slate-800 gap-1" onClick={() => { refetchWallets(); refetchTop3(); }}>
+          <Button size="sm" variant="outline" className="border-slate-700 text-slate-300 hover:bg-slate-800 gap-1" onClick={() => { refetchWallets(); void monthlyTop3Query.refetch(); }}>
             <RefreshCw className="w-3.5 h-3.5" /> تحديث
           </Button>
           <Button size="sm" className="bg-yellow-600 hover:bg-yellow-700 gap-1" onClick={() => openAddDialog()}>
@@ -177,31 +224,91 @@ export default function AdminWalletsTab({ walletsData = [], walletsLoading, mont
           <Button size="sm" className="bg-red-700 hover:bg-red-800 gap-1" onClick={() => { setDeductForm({ userId: '', username: '', amount: '', description: '' }); setShowDeductDialog(true); }}>
             <Minus className="w-3.5 h-3.5" /> خصم رصيد
           </Button>
-          <Button size="sm" className="bg-amber-600 hover:bg-amber-700 gap-1" onClick={() => setShowRewardDialog(true)}>
+          <Button size="sm" className="bg-amber-600 hover:bg-amber-700 gap-1" onClick={() => { setConfirmAwards(false); setShowRewardDialog(true); }}>
             <Trophy className="w-3.5 h-3.5" /> مكافأة المتصدرين
           </Button>
         </div>
       </div>
 
-      {/* Monthly Top 3 */}
-      <Card className="bg-gradient-to-br from-amber-900/30 to-yellow-900/20 border-amber-500/20 rounded-2xl p-5">
-        <h3 className="text-amber-300 font-bold mb-4 flex items-center gap-2">
-          <Star className="w-4 h-4" /> المتصدرون الحقيقيون (هذا الشهر)
-        </h3>
-        {top3Loading ? (
-          <div className="text-slate-400 text-sm">جاري التحميل...</div>
-        ) : (monthlyTop3Data || []).length === 0 ? (
-          <div className="text-slate-400 text-sm">لا يوجد طلاب في المتصدرين</div>
+      {/* Verified monthly results and award review */}
+      <Card className="rounded-2xl border border-[#dfe4df] bg-[var(--admin-panel)] p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="mb-1 text-xs font-bold tracking-wide text-[#75807a]">ترتيب موثق من نشاط المنصة</p>
+            <h3 className="flex items-center gap-2 text-lg font-bold text-[#173834]">
+              <Star className="h-4 w-4 text-[#a77b35]" /> أفضل ثلاثة حسب متوسط الدرجات
+            </h3>
+            <p className="mt-1 text-sm text-[#75807a]">{top3?.monthLabel || 'الترتيب الشهري'} · {top3?.totalEligibleStudents ?? '—'} طالب مؤهل</p>
+            <p className="mt-1 text-xs font-semibold text-[#8a6a30]">
+              {top3?.isClosed ? 'أُغلق الشهر ويمكن اعتماد الجوائز بعد مراجعتها.' : 'الترتيب مؤقت حتى نهاية الشهر؛ اعتماد الجوائز غير متاح بعد.'}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:w-auto">
+            <label className="space-y-1 text-xs font-semibold text-[#75807a]">
+              <span>الشهر</span>
+              <select aria-label="شهر الترتيب" value={awardMonth} onChange={(event) => setAwardMonth(Number(event.target.value))} className="h-10 w-full rounded-lg border border-[#dfe4df] bg-[var(--admin-panel-muted)] px-3 text-sm text-[#173834]">
+                {Array.from({ length: 12 }, (_, index) => (
+                  <option key={index + 1} value={index + 1}>{new Date(2025, index, 1).toLocaleDateString('ar-SA', { month: 'long' })}</option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-xs font-semibold text-[#75807a]">
+              <span>السنة</span>
+              <Input aria-label="سنة الترتيب" type="number" min="2020" max={currentDate.getFullYear()} value={awardYear} onChange={(event) => setAwardYear(Number(event.target.value))} className="h-10 border-[#dfe4df] bg-[var(--admin-panel-muted)] text-[#173834]" />
+            </label>
+          </div>
+        </div>
+
+        {monthlyTop3Query.isLoading ? (
+          <div className="mt-5 space-y-3" aria-label="جاري تحميل المتصدرين">
+            {[0, 1, 2].map((item) => <div key={item} className="h-24 animate-pulse rounded-xl bg-[#edf1ec]" />)}
+          </div>
+        ) : monthlyTop3Query.isError ? (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ead6cf] bg-[#fff8f6] p-4 text-sm text-[#8a4938]">
+            <span>تعذر تحميل بيانات الترتيب الشهري.</span>
+            <Button size="sm" variant="outline" onClick={() => void monthlyTop3Query.refetch()}>إعادة المحاولة</Button>
+          </div>
+        ) : winners.length === 0 ? (
+          <div className="mt-5 rounded-xl border border-dashed border-[#cdd9d1] px-4 py-8 text-center text-sm text-[#75807a]">لا توجد نتائج مؤهلة لهذا الشهر.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {(monthlyTop3Data || []).slice(0, 3).map((entry: any, i: number) => (
-              <div key={entry.userId || i} className="bg-white/5 rounded-xl p-3 text-center border border-white/10">
-                <div className="text-3xl mb-1">{rankMedal(i)}</div>
-                <p className="text-white font-bold text-sm">{entry.username}</p>
-                <p className="text-amber-400 text-xs mt-1">{entry.totalPoints?.toLocaleString()} نقطة</p>
-                <p className="text-emerald-400 text-xs mt-0.5">رصيد: {(entry.walletBalance || 0).toFixed(2)} ر.س</p>
-              </div>
-            ))}
+          <div className="mt-5 grid gap-3 lg:grid-cols-3">
+            {winners.slice(0, 3).map((entry, index) => {
+              const awarded = alreadyAwarded(entry.userId);
+              return (
+                <article key={entry.userId} className="min-w-0 rounded-xl border border-[#dfe4df] bg-[var(--admin-panel-muted)] p-4" data-testid={`monthly-winner-${index + 1}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#e8eeea] font-black text-[#52635a]">{index + 1}</span>
+                      <div className="min-w-0">
+                        <p className="break-words font-bold text-[#173834]">{entry.username}</p>
+                        <p className="break-all font-mono text-[10px] text-[#89948d]" dir="ltr">{entry.userId}</p>
+                      </div>
+                    </div>
+                    {awarded && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e7f2eb] px-2 py-1 text-[10px] font-bold text-[#287666]"><CheckCircle2 className="h-3 w-3" /> مكافأة مسجلة</span>}
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    <div className="rounded-lg bg-[#e9f2ee] p-2.5">
+                      <p className="text-[10px] font-semibold text-[#75807a]">متوسط الدرجات</p>
+                      <p className="mt-0.5 text-xl font-black tabular-nums text-[#287666]" dir="ltr">{Number(entry.averageScore).toFixed(1)}%</p>
+                    </div>
+                    <div className="rounded-lg bg-[#edf1ec] p-2.5">
+                      <p className="text-[10px] font-semibold text-[#75807a]">الاختبارات</p>
+                      <p className="mt-0.5 text-xl font-black tabular-nums text-[#173834]">{entry.testCount}</p>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs text-[#75807a]">رصيد المحفظة: {Number(entry.walletBalance || 0).toFixed(2)} ر.س</p>
+                  <div className="mt-3 border-t border-[#dfe4df] pt-3">
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#52635a]"><Clock3 className="h-3.5 w-3.5" /> أحدث النتائج</p>
+                    {entry.recentResults?.length ? entry.recentResults.slice(0, 2).map((result, resultIndex) => (
+                      <div key={`${result.testName}-${result.completedAt}-${resultIndex}`} className="flex min-w-0 items-start justify-between gap-2 py-1.5 text-xs">
+                        <span className="min-w-0 break-words text-[#52635a]">{result.testName}<span className="mt-0.5 block text-[10px] text-[#89948d]">{result.completedAt ? new Date(result.completedAt).toLocaleDateString('ar-SA', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</span></span>
+                        <span className="shrink-0 font-bold tabular-nums text-[#287666]" dir="ltr">{Number(result.percentage).toFixed(1)}%</span>
+                      </div>
+                    )) : <p className="text-xs text-[#89948d]">لا توجد نتائج حديثة.</p>}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </Card>
@@ -387,54 +494,92 @@ export default function AdminWalletsTab({ walletsData = [], walletsLoading, mont
       </Dialog>
 
       {/* Reward Top 3 Dialog */}
-      <Dialog open={showRewardDialog} onOpenChange={setShowRewardDialog}>
+      <Dialog open={showRewardDialog} onOpenChange={(open) => { setShowRewardDialog(open); if (!open) setConfirmAwards(false); }}>
         <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-md" dir="rtl">
           <DialogHeader>
             <DialogTitle className="text-white flex items-center gap-2">
               <Trophy className="w-5 h-5 text-amber-400" /> توزيع مكافآت المتصدرين الشهريين
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 pt-2">
-            <p className="text-slate-400 text-sm">حدد المبلغ لكل مركز من أفضل 3 متصدرين حقيقيين:</p>
-            {(monthlyTop3Data || []).slice(0, 3).map((entry: any, i: number) => (
-              <div key={entry.userId || i} className="flex items-center gap-3 bg-slate-800 rounded-xl p-3">
-                <span className="text-2xl">{rankMedal(i)}</span>
-                <div className="flex-1">
-                  <p className="text-white font-medium text-sm">{entry.username}</p>
-                  <p className="text-slate-400 text-xs">{entry.totalPoints?.toLocaleString()} نقطة</p>
-                </div>
-                <div className="w-28">
-                  <Input
-                    type="number"
-                    placeholder="0 ر.س"
-                    value={rewards[entry.userId] || ''}
-                    onChange={e => setRewards(r => ({ ...r, [entry.userId]: e.target.value }))}
-                    className="bg-slate-700 border-slate-600 text-white text-sm"
-                    min="0"
-                  />
-                </div>
+          {!confirmAwards ? (
+            <div className="max-h-[65dvh] space-y-3 overflow-y-auto pt-2">
+              <div className="rounded-xl border border-slate-700 bg-slate-800/70 p-3 text-sm leading-6 text-slate-300">
+                الفترة المحددة: <span className="font-bold text-white">{top3?.monthLabel || `${awardMonth}/${awardYear}`}</span>.
+                اختر مكافأة كل فائز. سيتم إرسال الاختيارات الصالحة فقط بعد مراجعتها.
               </div>
-            ))}
-            <div className="flex gap-2 pt-2">
-              <Button
-                className="flex-1 bg-amber-600 hover:bg-amber-700"
-                disabled={rewardTop3Mutation.isPending}
-                onClick={() => {
-                  const rewardsArr = (monthlyTop3Data || []).slice(0, 3).map((e: any, i: number) => ({
-                    userId: e.userId,
-                    username: e.username,
-                    amount: parseFloat(rewards[e.userId] || '0'),
-                    rank: i + 1,
-                  })).filter((r: any) => r.amount > 0);
-                  if (rewardsArr.length === 0) return;
-                  rewardTop3Mutation.mutate(rewardsArr);
-                }}
-              >
-                {rewardTop3Mutation.isPending ? 'جارٍ التوزيع...' : 'توزيع المكافآت'}
-              </Button>
-              <Button variant="outline" className="border-slate-700 text-slate-300 hover:bg-slate-800" onClick={() => setShowRewardDialog(false)}>إلغاء</Button>
+              {winners.slice(0, 3).map((entry, index) => {
+                const setting = rewards[entry.userId] ?? { rewardType: 'wallet' as const, amount: '', months: '1' };
+                const awarded = alreadyAwarded(entry.userId);
+                return (
+                  <section key={entry.userId} className="rounded-xl border border-slate-700 bg-slate-800 p-3">
+                    <div className="mb-3 flex min-w-0 items-center gap-3">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-700 text-sm font-black text-amber-300">{index + 1}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-bold text-white">{entry.username}</p>
+                        <p className="text-xs text-slate-400">{Number(entry.averageScore).toFixed(1)}% · {entry.testCount} اختبار</p>
+                      </div>
+                      {awarded && <span className="text-xs font-bold text-emerald-300">تمت المكافأة</span>}
+                    </div>
+                    {awarded ? (
+                      <p className="rounded-lg bg-slate-700/60 px-3 py-2 text-xs text-slate-300">تم تسجيل مكافأة لهذا الطالب في هذه الفترة.</p>
+                    ) : (
+                      <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
+                        <label className="space-y-1 text-xs text-slate-400">
+                          <span>نوع المكافأة</span>
+                          <select value={setting.rewardType} onChange={(event) => setRewards((current) => ({ ...current, [entry.userId]: { ...setting, rewardType: event.target.value as 'wallet' | 'subscription' } }))} className="h-10 w-full rounded-md border border-slate-600 bg-slate-700 px-3 text-sm text-white">
+                            <option value="wallet">رصيد للمحفظة</option>
+                            <option value="subscription">أشهر مجانية</option>
+                          </select>
+                        </label>
+                        {setting.rewardType === 'wallet' ? (
+                          <label className="space-y-1 text-xs text-slate-400">
+                            <span>المبلغ (ر.س)</span>
+                            <Input type="number" min="0.01" max="10000" step="0.01" placeholder="0.00" value={setting.amount} onChange={(event) => setRewards((current) => ({ ...current, [entry.userId]: { ...setting, amount: event.target.value } }))} className="h-10 border-slate-600 bg-slate-700 text-white" />
+                          </label>
+                        ) : (
+                          <label className="space-y-1 text-xs text-slate-400">
+                            <span>عدد الأشهر المجانية</span>
+                            <Input type="number" min="1" max="12" step="1" value={setting.months} onChange={(event) => setRewards((current) => ({ ...current, [entry.userId]: { ...setting, months: event.target.value } }))} className="h-10 border-slate-600 bg-slate-700 text-white" />
+                          </label>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+              {winners.length === 0 && <p className="rounded-xl bg-slate-800 p-4 text-sm text-slate-300">لا يوجد فائزون مؤهلون لمراجعة مكافآتهم.</p>}
+              <div className="flex gap-2 pt-1">
+                <Button className="flex-1 bg-amber-600 hover:bg-amber-700" disabled={!top3?.isClosed || rewardPayload().awards.length === 0} onClick={() => setConfirmAwards(true)}>
+                  مراجعة الاختيارات ({rewardPayload().awards.length})
+                </Button>
+                <Button variant="outline" className="border-slate-700 text-slate-300 hover:bg-slate-800" onClick={() => setShowRewardDialog(false)}>إلغاء</Button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-4 pt-2">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+                <p className="font-bold text-amber-200">تأكيد نهائي قبل الإرسال</p>
+                <p className="mt-1 text-sm leading-6 text-slate-300">ستُرسل هذه المكافآت للفترة {top3?.monthLabel || `${awardMonth}/${awardYear}`}، ولا يمكن التراجع عنها من هذه الشاشة.</p>
+              </div>
+              <div className="max-h-56 space-y-2 overflow-y-auto">
+                {rewardPayload().awards.map((award) => {
+                  const winner = winners.find((item) => item.userId === award.userId);
+                  return (
+                    <div key={award.userId} className="flex items-center justify-between gap-3 rounded-lg bg-slate-800 p-3 text-sm">
+                      <span className="min-w-0 break-words font-semibold text-white">{winner?.username} · المركز {award.rank}</span>
+                      <span className="shrink-0 text-amber-200">{award.rewardType === 'wallet' ? `${award.amount} ر.س` : `${award.months} ${award.months === 1 ? 'شهر مجاني' : 'أشهر مجانية'}`}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2">
+                <Button className="flex-1 bg-amber-600 hover:bg-amber-700" disabled={rewardTop3Mutation.isPending} onClick={() => rewardTop3Mutation.mutate({ data: rewardPayload() })}>
+                  {rewardTop3Mutation.isPending ? 'جارٍ الاعتماد...' : 'تأكيد وإرسال المكافآت'}
+                </Button>
+                <Button variant="outline" className="border-slate-700 text-slate-300 hover:bg-slate-800" onClick={() => setConfirmAwards(false)}>عودة للتعديل</Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

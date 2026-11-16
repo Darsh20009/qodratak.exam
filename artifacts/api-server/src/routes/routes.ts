@@ -100,6 +100,12 @@ import { sendWhatsAppText } from '../services/whatsappService';
 import { readDeviceTrials, writeDeviceTrials } from '../services/deviceTrialStore';
 import { getClientIp } from '../middleware/sessionIp';
 import { isPublicLeaderboardEntry } from '../services/publicLeaderboard';
+import {
+  applyMonthlyLeaderboardAward,
+  currentRiyadhMonth,
+  getMonthlyLeaderboardEntries,
+  getMonthlyLeaderboardSnapshot,
+} from '../services/monthlyLeaderboardService';
 import { sendStudentExamResult } from '../services/whatsappBot';
 import {
   getDeviceKey,
@@ -7104,52 +7110,26 @@ app.post("/api/auth/register", async (req: Request, res: Response) => {
   // Get leaderboard (NEW: returns top 10 + user context)
   app.get("/api/leaderboard", async (req: Request, res: Response) => {
     try {
-      const userId = (req as any).session?.userId;
-      const leaderboard = await storage.getLeaderboard(10000);
-
-      // Never present synthetic/demo entries as real students in the public ranking.
-      const realEntries = leaderboard.filter(isPublicLeaderboardEntry);
-
-      // Get user details for each entry
-      const leaderboardWithUsers = await Promise.all(
-        realEntries.map(async (entry: any) => {
-          const user = await storage.getUser(entry.userId);
-          return {
-            ...entry,
-            username: user?.username || entry.username || 'مستخدم',
-            name: user?.username || entry.username || 'مستخدم',
-            isBot: false
-          };
-        })
-      );
-
-      // Sort by points
-      leaderboardWithUsers.sort((a, b) => b.totalPoints - a.totalPoints);
-
-      // Update ranks
-      leaderboardWithUsers.forEach((entry, index) => {
-        entry.currentRank = index + 1;
-      });
-
-      // Get top 100
-      const top10 = leaderboardWithUsers.slice(0, 100);
-
-      // Get user context (user + 2 above + 2 below)
+      const userId = String((req as any).session?.userId || '');
+      const month = currentRiyadhMonth();
+      const leaderboard = await getMonthlyLeaderboardEntries(month.year, month.month);
+      const top10 = leaderboard.slice(0, 10);
       let userContext: any[] = [];
       if (userId) {
-        const userIndex = leaderboardWithUsers.findIndex(e => String(e.userId) === String(userId));
+        const userIndex = leaderboard.findIndex((entry) => entry.userId === userId);
         if (userIndex !== -1) {
           const contextStart = Math.max(0, userIndex - 2);
-          const contextEnd = Math.min(leaderboardWithUsers.length, userIndex + 3);
-          userContext = leaderboardWithUsers.slice(contextStart, contextEnd);
+          const contextEnd = Math.min(leaderboard.length, userIndex + 3);
+          userContext = leaderboard.slice(contextStart, contextEnd);
         }
       }
 
       res.json({
         top10,
         userContext,
-        totalRealUsers: realEntries.length,
-        userRank: userId ? leaderboardWithUsers.find(e => String(e.userId) === String(userId)) : null
+        totalRealUsers: leaderboard.length,
+        month: { ...month, label: `${month.month}/${month.year}` },
+        userRank: userId ? leaderboard.find((entry) => entry.userId === userId) || null : null,
       });
     } catch (error) {
       console.error("Error getting leaderboard:", error);
@@ -7160,27 +7140,108 @@ app.post("/api/auth/register", async (req: Request, res: Response) => {
   // ── Monthly top 3 (for admin rewards) ──
   app.get("/api/admin/leaderboard/monthly-top3", requireAdmin, async (req: Request, res: Response) => {
     try {
-      const { month, year } = req.query;
-      const leaderboard = await storage.getLeaderboard(10000);
-      const realEntries = leaderboard.filter(isPublicLeaderboardEntry);
-      const leaderboardWithUsers = await Promise.all(
-        realEntries.map(async (entry: any) => {
-          const user = await storage.getUser(entry.userId);
-          const wallet = await mongoStorage.getWallet(String(entry.userId));
-          return {
-            ...entry,
-            username: user?.username || entry.username || 'مستخدم',
-            isBot: false,
-            walletBalance: wallet?.balance ?? 0,
-          };
-        })
-      );
-      leaderboardWithUsers.sort((a, b) => b.totalPoints - a.totalPoints);
-      leaderboardWithUsers.forEach((e, i) => { e.currentRank = i + 1; });
-      res.json(leaderboardWithUsers.slice(0, 3));
+      const current = currentRiyadhMonth();
+      const monthValue = req.query.month === undefined ? current.month : Number(req.query.month);
+      const yearValue = req.query.year === undefined ? current.year : Number(req.query.year);
+      if (!Number.isInteger(monthValue) || monthValue < 1 || monthValue > 12
+        || !Number.isInteger(yearValue) || yearValue < 2000 || yearValue > 2200) {
+        res.status(400).json({ error: "الشهر أو السنة غير صالحين" });
+        return;
+      }
+      const snapshot = await getMonthlyLeaderboardSnapshot(yearValue, monthValue);
+      res.json({
+        month: monthValue,
+        year: yearValue,
+        monthLabel: snapshot.monthLabel,
+        isClosed: snapshot.isClosed,
+        totalEligibleStudents: snapshot.totalEligibleStudents,
+        winners: snapshot.winners,
+        awards: snapshot.awards,
+      });
     } catch (error) {
       console.error("Error getting monthly top3:", error);
       res.status(500).json({ error: "Failed" });
+    }
+  });
+
+  app.post("/api/admin/leaderboard/award", requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const month = Number(req.body?.month);
+      const year = Number(req.body?.year);
+      const awards = req.body?.awards;
+      if (!Number.isInteger(month) || month < 1 || month > 12
+        || !Number.isInteger(year) || year < 2000 || year > 2200
+        || !Array.isArray(awards) || awards.length < 1 || awards.length > 3) {
+        res.status(400).json({ error: "بيانات اعتماد الجوائز غير صحيحة" });
+        return;
+      }
+
+      const seenUsers = new Set<string>();
+      for (const award of awards) {
+        const userId = String(award?.userId || "");
+        if (!userId || seenUsers.has(userId) || !Number.isInteger(Number(award?.rank))
+          || Number(award.rank) < 1 || Number(award.rank) > 3) {
+          res.status(400).json({ error: "تأكد من اختيار كل متصدر مرة واحدة وبترتيبه الصحيح" });
+          return;
+        }
+        seenUsers.add(userId);
+        if (award.rewardType === "wallet") {
+          const amount = Number(award.amount);
+          if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000) {
+            res.status(400).json({ error: "مبلغ مكافأة المحفظة يجب أن يكون بين 0 و10,000 ريال" });
+            return;
+          }
+        } else if (award.rewardType === "subscription") {
+          const months = Number(award.months);
+          if (!Number.isInteger(months) || months < 1 || months > 12) {
+            res.status(400).json({ error: "عدد أشهر الاشتراك المجاني يجب أن يكون بين 1 و12" });
+            return;
+          }
+        } else {
+          res.status(400).json({ error: "نوع المكافأة غير مدعوم" });
+          return;
+        }
+      }
+
+      const snapshot = await getMonthlyLeaderboardSnapshot(year, month);
+      if (!snapshot.isClosed) {
+        res.status(409).json({ error: "اعتماد الجوائز متاح بعد إغلاق الشهر فقط" });
+        return;
+      }
+
+      const adminId = String((req as any).session?.adminId || (req as any).session?.adminUsername || "admin");
+      const results = [];
+      for (const award of awards) {
+        try {
+          const result = await applyMonthlyLeaderboardAward({
+            year,
+            month,
+            userId: String(award.userId),
+            rank: Number(award.rank),
+            rewardType: award.rewardType,
+            amount: award.rewardType === "wallet" ? Number(award.amount) : undefined,
+            months: award.rewardType === "subscription" ? Number(award.months) : undefined,
+            adminId,
+          });
+          results.push({
+            userId: String(award.userId),
+            success: true,
+            alreadyApplied: result.alreadyApplied,
+            alreadyInProgress: result.alreadyInProgress || false,
+            award: result.award,
+          });
+        } catch (error: any) {
+          results.push({ userId: String(award.userId), success: false, error: error?.message || "تعذر اعتماد المكافأة" });
+        }
+      }
+      res.json({
+        success: results.length > 0
+          && results.every((result) => result.success && !result.alreadyInProgress),
+        results,
+      });
+    } catch (error) {
+      console.error("Error applying monthly leaderboard awards:", error);
+      res.status(500).json({ error: "تعذر اعتماد جوائز المتصدرين" });
     }
   });
 
@@ -7202,19 +7263,30 @@ app.post("/api/auth/register", async (req: Request, res: Response) => {
   // Get user rank
   app.get("/api/users/:userId/rank", async (req: Request, res: Response) => {
     try {
-      const userId = parseInt(req.params.userId);
-      const rank = await storage.getUserRank(userId);
+      const userId = String(req.params.userId || "");
+      const month = currentRiyadhMonth();
+      const rank = (await getMonthlyLeaderboardEntries(month.year, month.month))
+        .find((entry) => entry.userId === userId);
 
       if (!rank) {
         return res.json({
           userId,
           currentRank: 0,
           totalPoints: 0,
+          averageScore: 0,
+          totalTests: 0,
+          month: { ...month, label: `${month.month}/${month.year}` },
           rankChange: 'stable'
         });
       }
 
-      res.json(rank);
+      res.json({
+        ...rank,
+        totalPoints: rank.averageScore,
+        totalTests: rank.testCount,
+        month: { ...month, label: `${month.month}/${month.year}` },
+        rankChange: "stable",
+      });
     } catch (error) {
       console.error("Error getting user rank:", error);
       res.status(500).json({ error: "Failed to get user rank" });
@@ -7224,35 +7296,19 @@ app.post("/api/auth/register", async (req: Request, res: Response) => {
   // Get monthly winners - أخذ أفضل 3 من التصنيف الحقيقي
   app.get("/api/monthly-winners", async (req: Request, res: Response) => {
     try {
-      const leaderboard = await storage.getLeaderboard(10000);
-
-      const realEntries = leaderboard.filter(isPublicLeaderboardEntry);
-
-      const leaderboardWithUsers = await Promise.all(
-        realEntries.map(async (entry: any) => {
-          const user = await storage.getUser(entry.userId);
-          return {
-            ...entry,
-            username: user?.username || entry.username || 'مستخدم',
-          };
-        })
-      );
-
-      leaderboardWithUsers.sort((a, b) => b.totalPoints - a.totalPoints);
-
-      const prizes = [999, 599, 399];
-      const today = new Date();
-
-      const winners = leaderboardWithUsers.slice(0, 3).map((entry, index) => ({
-        id: index + 1,
-        rank: index + 1,
+      const month = currentRiyadhMonth();
+      const snapshot = await getMonthlyLeaderboardSnapshot(month.year, month.month);
+      const winners = snapshot.winners.map((entry) => ({
+        id: entry.userId,
+        userId: entry.userId,
+        rank: entry.currentRank,
         displayName: entry.username,
-        prize: prizes[index],
-        totalPoints: entry.totalPoints,
-        month: today.getMonth() + 1,
-        year: today.getFullYear()
+        averageScore: entry.averageScore,
+        testCount: entry.testCount,
+        month: month.month,
+        year: month.year,
+        monthLabel: snapshot.monthLabel,
       }));
-
       res.json(winners);
     } catch (error) {
       console.error("Error getting monthly winners:", error);

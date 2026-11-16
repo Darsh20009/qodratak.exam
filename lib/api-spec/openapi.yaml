@@ -19,6 +19,45 @@ tags:
   - name: admin
     description: Restricted administration and media management
 paths:
+  /leaderboard:
+    get:
+      operationId: getPublicMonthlyLeaderboard
+      tags: [learning]
+      summary: List active students ranked by their average test results this month
+      responses:
+        "200":
+          description: Current Riyadh-month standings and signed-in student context
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicMonthlyLeaderboard" }
+  /monthly-winners:
+    get:
+      operationId: getMonthlyLeaderboardLeaders
+      tags: [learning]
+      summary: List the leading students by monthly average score
+      responses:
+        "200":
+          description: Current month leaders; prizes are not implied
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PublicMonthlyLeaderboardLeader" }
+  /users/{userId}/rank:
+    get:
+      operationId: getMonthlyUserRank
+      tags: [learning]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Current month rank and average for the requested account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicMonthlyUserRank" }
   /doctor-portal/access:
     get:
       operationId: getDoctorPortalAccess
@@ -1222,6 +1261,52 @@ paths:
           description: Administrator test-invoice cooldown is active
         "503":
           description: No WhatsApp provider is available or delivery failed
+  /admin/leaderboard/monthly-top3:
+    get:
+      operationId: getMonthlyLeaderboardTop3
+      tags: [admin]
+      summary: Review monthly top-three results and previously approved rewards
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema: { type: number, minimum: 1, maximum: 12 }
+        - name: year
+          in: query
+          required: true
+          schema: { type: number, minimum: 2000, maximum: 2200 }
+      responses:
+        "200":
+          description: Ranked students and score details for administrator review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MonthlyLeaderboardSnapshot" }
+        "400":
+          description: Invalid month or year
+        "401":
+          description: Administrator authentication required
+  /admin/leaderboard/award:
+    post:
+      operationId: awardMonthlyLeaderboard
+      tags: [admin]
+      summary: Apply an approved monthly leaderboard reward once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MonthlyLeaderboardAwardsInput" }
+      responses:
+        "200":
+          description: Per-student reward outcome
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MonthlyLeaderboardAwardsResult" }
+        "400":
+          description: Invalid reward selection
+        "401":
+          description: Administrator authentication required
+        "409":
+          description: The selected month is still open
   /admin/geidea/transactions/{id}/refund:
     post:
       operationId: refundGeideaTransaction
@@ -2677,6 +2762,178 @@ components:
           items:
             $ref: "#/components/schemas/QuantitativeBookQuestionResult"
         unlockedNextLessonId: { type: ["string", "null"] }
+    PublicMonthlyLeaderboardEntry:
+      type: object
+      additionalProperties: false
+      required: [userId, username, averageScore, testCount, currentRank]
+      properties:
+        userId: { type: string }
+        username: { type: string }
+        averageScore: { type: number, minimum: 0, maximum: 100 }
+        testCount: { type: number, minimum: 1 }
+        currentRank: { type: number, minimum: 1 }
+    PublicMonthlyLeaderboardMonth:
+      type: object
+      additionalProperties: false
+      required: [year, month, label]
+      properties:
+        year: { type: number }
+        month: { type: number }
+        label: { type: string }
+    PublicMonthlyLeaderboard:
+      type: object
+      additionalProperties: false
+      required: [top10, userContext, totalRealUsers, month, userRank]
+      properties:
+        top10:
+          type: array
+          items: { $ref: "#/components/schemas/PublicMonthlyLeaderboardEntry" }
+        userContext:
+          type: array
+          items: { $ref: "#/components/schemas/PublicMonthlyLeaderboardEntry" }
+        totalRealUsers: { type: number, minimum: 0 }
+        month: { $ref: "#/components/schemas/PublicMonthlyLeaderboardMonth" }
+        userRank:
+          anyOf:
+            - $ref: "#/components/schemas/PublicMonthlyLeaderboardEntry"
+            - type: "null"
+    PublicMonthlyLeaderboardLeader:
+      type: object
+      additionalProperties: false
+      required: [id, userId, rank, displayName, averageScore, testCount, month, year, monthLabel]
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        rank: { type: number, minimum: 1, maximum: 3 }
+        displayName: { type: string }
+        averageScore: { type: number, minimum: 0, maximum: 100 }
+        testCount: { type: number, minimum: 1 }
+        month: { type: number, minimum: 1, maximum: 12 }
+        year: { type: number }
+        monthLabel: { type: string }
+    PublicMonthlyUserRank:
+      type: object
+      additionalProperties: false
+      required: [userId, currentRank, totalPoints, averageScore, totalTests, rankChange, month]
+      properties:
+        userId: { type: string }
+        currentRank: { type: number, minimum: 0 }
+        totalPoints: { type: number, minimum: 0 }
+        averageScore: { type: number, minimum: 0, maximum: 100 }
+        testCount: { type: number, minimum: 0 }
+        totalTests: { type: number, minimum: 0 }
+        rankChange: { type: string, enum: [up, down, stable] }
+        month: { $ref: "#/components/schemas/PublicMonthlyLeaderboardMonth" }
+    MonthlyLeaderboardRecentResult:
+      type: object
+      additionalProperties: false
+      required: [testName, percentage, completedAt, score, totalQuestions]
+      properties:
+        testName: { type: string }
+        percentage: { type: number, minimum: 0, maximum: 100 }
+        completedAt: { type: string }
+        score: { type: number, minimum: 0 }
+        totalQuestions: { type: number, minimum: 1 }
+    MonthlyLeaderboardAwardStatus:
+      type: object
+      additionalProperties: false
+      required: [rank, rewardType, status, whatsappStatus]
+      properties:
+        rank: { type: number, minimum: 1, maximum: 3 }
+        rewardType: { type: string, enum: [wallet, subscription] }
+        amount: { type: ["number", "null"], minimum: 0 }
+        months: { type: ["number", "null"], minimum: 1, maximum: 12 }
+        status: { type: string, enum: [pending, applying, applied, failed] }
+        whatsappStatus: { type: string, enum: [pending, sending, sent, failed, skipped] }
+    MonthlyLeaderboardWinner:
+      type: object
+      additionalProperties: false
+      required: [userId, username, averageScore, testCount, currentRank, rank, walletBalance, recentResults, award]
+      properties:
+        userId: { type: string }
+        username: { type: string }
+        averageScore: { type: number, minimum: 0, maximum: 100 }
+        testCount: { type: number, minimum: 1 }
+        currentRank: { type: number, minimum: 1, maximum: 3 }
+        rank: { type: number, minimum: 1, maximum: 3 }
+        walletBalance: { type: number }
+        recentResults:
+          type: array
+          items: { $ref: "#/components/schemas/MonthlyLeaderboardRecentResult" }
+        award:
+          anyOf:
+            - $ref: "#/components/schemas/MonthlyLeaderboardAwardStatus"
+            - type: "null"
+    MonthlyLeaderboardAwardRecord:
+      type: object
+      additionalProperties: false
+      required: [userId, rank, rewardType, status, whatsappStatus]
+      properties:
+        userId: { type: string }
+        rank: { type: number, minimum: 1, maximum: 3 }
+        rewardType: { type: string, enum: [wallet, subscription] }
+        amount: { type: ["number", "null"], minimum: 0 }
+        months: { type: ["number", "null"], minimum: 1, maximum: 12 }
+        status: { type: string, enum: [pending, applying, applied, failed] }
+        whatsappStatus: { type: string, enum: [pending, sending, sent, failed, skipped] }
+    MonthlyLeaderboardSnapshot:
+      type: object
+      additionalProperties: false
+      required: [month, year, monthLabel, isClosed, totalEligibleStudents, winners, awards]
+      properties:
+        month: { type: number, minimum: 1, maximum: 12 }
+        year: { type: number, minimum: 2000, maximum: 2200 }
+        monthLabel: { type: string }
+        isClosed: { type: boolean }
+        totalEligibleStudents: { type: number, minimum: 0 }
+        winners:
+          type: array
+          maxItems: 3
+          items: { $ref: "#/components/schemas/MonthlyLeaderboardWinner" }
+        awards:
+          type: array
+          items: { $ref: "#/components/schemas/MonthlyLeaderboardAwardRecord" }
+    MonthlyLeaderboardAwardInput:
+      type: object
+      additionalProperties: false
+      required: [userId, rank, rewardType]
+      properties:
+        userId: { type: string, minLength: 1 }
+        rank: { type: number, minimum: 1, maximum: 3 }
+        rewardType: { type: string, enum: [wallet, subscription] }
+        amount: { type: number, exclusiveMinimum: 0, maximum: 10000 }
+        months: { type: number, minimum: 1, maximum: 12 }
+    MonthlyLeaderboardAwardsInput:
+      type: object
+      additionalProperties: false
+      required: [month, year, awards]
+      properties:
+        month: { type: number, minimum: 1, maximum: 12 }
+        year: { type: number, minimum: 2000, maximum: 2200 }
+        awards:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: "#/components/schemas/MonthlyLeaderboardAwardInput" }
+    MonthlyLeaderboardAwardOutcome:
+      type: object
+      additionalProperties: true
+      required: [userId, success]
+      properties:
+        userId: { type: string }
+        success: { type: boolean }
+        alreadyApplied: { type: boolean }
+        alreadyInProgress: { type: boolean }
+        error: { type: string }
+    MonthlyLeaderboardAwardsResult:
+      type: object
+      additionalProperties: false
+      required: [success, results]
+      properties:
+        success: { type: boolean }
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/MonthlyLeaderboardAwardOutcome" }
     DoctorPortalReference:
       type: object
       additionalProperties: false

@@ -8,6 +8,119 @@
 import * as zod from 'zod';
 
 
+/**
+ * @summary List active students ranked by their average test results this month
+ */
+export const getPublicMonthlyLeaderboardResponseTop10ItemAverageScoreMin = 0;
+export const getPublicMonthlyLeaderboardResponseTop10ItemAverageScoreMax = 100;
+
+
+
+export const getPublicMonthlyLeaderboardResponseUserContextItemAverageScoreMin = 0;
+export const getPublicMonthlyLeaderboardResponseUserContextItemAverageScoreMax = 100;
+
+
+
+export const getPublicMonthlyLeaderboardResponseTotalRealUsersMin = 0;
+
+export const getPublicMonthlyLeaderboardResponseUserRankOneAverageScoreMin = 0;
+export const getPublicMonthlyLeaderboardResponseUserRankOneAverageScoreMax = 100;
+
+
+
+
+
+export const GetPublicMonthlyLeaderboardResponse = zod.object({
+  "top10": zod.array(zod.object({
+  "userId": zod.string(),
+  "username": zod.string(),
+  "averageScore": zod.number().min(getPublicMonthlyLeaderboardResponseTop10ItemAverageScoreMin).max(getPublicMonthlyLeaderboardResponseTop10ItemAverageScoreMax),
+  "testCount": zod.number().min(1),
+  "currentRank": zod.number().min(1)
+})),
+  "userContext": zod.array(zod.object({
+  "userId": zod.string(),
+  "username": zod.string(),
+  "averageScore": zod.number().min(getPublicMonthlyLeaderboardResponseUserContextItemAverageScoreMin).max(getPublicMonthlyLeaderboardResponseUserContextItemAverageScoreMax),
+  "testCount": zod.number().min(1),
+  "currentRank": zod.number().min(1)
+})),
+  "totalRealUsers": zod.number().min(getPublicMonthlyLeaderboardResponseTotalRealUsersMin),
+  "month": zod.object({
+  "year": zod.number(),
+  "month": zod.number(),
+  "label": zod.string()
+}),
+  "userRank": zod.union([zod.object({
+  "userId": zod.string(),
+  "username": zod.string(),
+  "averageScore": zod.number().min(getPublicMonthlyLeaderboardResponseUserRankOneAverageScoreMin).max(getPublicMonthlyLeaderboardResponseUserRankOneAverageScoreMax),
+  "testCount": zod.number().min(1),
+  "currentRank": zod.number().min(1)
+}),zod.null()])
+})
+
+
+/**
+ * @summary List the leading students by monthly average score
+ */
+export const getMonthlyLeaderboardLeadersResponseRankMax = 3;
+
+export const getMonthlyLeaderboardLeadersResponseAverageScoreMin = 0;
+export const getMonthlyLeaderboardLeadersResponseAverageScoreMax = 100;
+
+
+export const getMonthlyLeaderboardLeadersResponseMonthMax = 12;
+
+
+
+export const GetMonthlyLeaderboardLeadersResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "rank": zod.number().min(1).max(getMonthlyLeaderboardLeadersResponseRankMax),
+  "displayName": zod.string(),
+  "averageScore": zod.number().min(getMonthlyLeaderboardLeadersResponseAverageScoreMin).max(getMonthlyLeaderboardLeadersResponseAverageScoreMax),
+  "testCount": zod.number().min(1),
+  "month": zod.number().min(1).max(getMonthlyLeaderboardLeadersResponseMonthMax),
+  "year": zod.number(),
+  "monthLabel": zod.string()
+})
+export const GetMonthlyLeaderboardLeadersResponse = zod.array(GetMonthlyLeaderboardLeadersResponseItem)
+
+
+export const GetMonthlyUserRankParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const getMonthlyUserRankResponseCurrentRankMin = 0;
+
+export const getMonthlyUserRankResponseTotalPointsMin = 0;
+
+export const getMonthlyUserRankResponseAverageScoreMin = 0;
+export const getMonthlyUserRankResponseAverageScoreMax = 100;
+
+export const getMonthlyUserRankResponseTestCountMin = 0;
+
+export const getMonthlyUserRankResponseTotalTestsMin = 0;
+
+
+
+export const GetMonthlyUserRankResponse = zod.object({
+  "userId": zod.string(),
+  "currentRank": zod.number().min(getMonthlyUserRankResponseCurrentRankMin),
+  "totalPoints": zod.number().min(getMonthlyUserRankResponseTotalPointsMin),
+  "averageScore": zod.number().min(getMonthlyUserRankResponseAverageScoreMin).max(getMonthlyUserRankResponseAverageScoreMax),
+  "testCount": zod.number().min(getMonthlyUserRankResponseTestCountMin).optional(),
+  "totalTests": zod.number().min(getMonthlyUserRankResponseTotalTestsMin),
+  "rankChange": zod.enum(['up', 'down', 'stable']),
+  "month": zod.object({
+  "year": zod.number(),
+  "month": zod.number(),
+  "label": zod.string()
+})
+})
+
+
 export const GetDoctorPortalAccessResponse = zod.object({
   "enabled": zod.boolean()
 })
@@ -2372,6 +2485,144 @@ export const SendAdminTestInvoiceResponse = zod.object({
   "success": zod.boolean(),
   "providerAccepted": zod.boolean(),
   "message": zod.string()
+})
+
+
+/**
+ * @summary Review monthly top-three results and previously approved rewards
+ */
+export const getMonthlyLeaderboardTop3QueryMonthMax = 12;
+
+export const getMonthlyLeaderboardTop3QueryYearMin = 2000;
+export const getMonthlyLeaderboardTop3QueryYearMax = 2200;
+
+
+
+export const GetMonthlyLeaderboardTop3QueryParams = zod.object({
+  "month": zod.coerce.number().min(1).max(getMonthlyLeaderboardTop3QueryMonthMax),
+  "year": zod.coerce.number().min(getMonthlyLeaderboardTop3QueryYearMin).max(getMonthlyLeaderboardTop3QueryYearMax)
+})
+
+export const getMonthlyLeaderboardTop3ResponseMonthMax = 12;
+
+export const getMonthlyLeaderboardTop3ResponseYearMin = 2000;
+export const getMonthlyLeaderboardTop3ResponseYearMax = 2200;
+
+export const getMonthlyLeaderboardTop3ResponseTotalEligibleStudentsMin = 0;
+
+export const getMonthlyLeaderboardTop3ResponseWinnersItemAverageScoreMin = 0;
+export const getMonthlyLeaderboardTop3ResponseWinnersItemAverageScoreMax = 100;
+
+
+export const getMonthlyLeaderboardTop3ResponseWinnersItemCurrentRankMax = 3;
+
+export const getMonthlyLeaderboardTop3ResponseWinnersItemRankMax = 3;
+
+export const getMonthlyLeaderboardTop3ResponseWinnersItemRecentResultsItemPercentageMin = 0;
+export const getMonthlyLeaderboardTop3ResponseWinnersItemRecentResultsItemPercentageMax = 100;
+
+export const getMonthlyLeaderboardTop3ResponseWinnersItemRecentResultsItemScoreMin = 0;
+
+
+export const getMonthlyLeaderboardTop3ResponseWinnersItemAwardOneRankMax = 3;
+
+export const getMonthlyLeaderboardTop3ResponseWinnersItemAwardOneAmountMin = 0;
+
+export const getMonthlyLeaderboardTop3ResponseWinnersItemAwardOneMonthsMax = 12;
+
+export const getMonthlyLeaderboardTop3ResponseWinnersMax = 3;
+
+export const getMonthlyLeaderboardTop3ResponseAwardsItemRankMax = 3;
+
+export const getMonthlyLeaderboardTop3ResponseAwardsItemAmountMin = 0;
+
+export const getMonthlyLeaderboardTop3ResponseAwardsItemMonthsMax = 12;
+
+
+
+export const GetMonthlyLeaderboardTop3Response = zod.object({
+  "month": zod.number().min(1).max(getMonthlyLeaderboardTop3ResponseMonthMax),
+  "year": zod.number().min(getMonthlyLeaderboardTop3ResponseYearMin).max(getMonthlyLeaderboardTop3ResponseYearMax),
+  "monthLabel": zod.string(),
+  "isClosed": zod.boolean(),
+  "totalEligibleStudents": zod.number().min(getMonthlyLeaderboardTop3ResponseTotalEligibleStudentsMin),
+  "winners": zod.array(zod.object({
+  "userId": zod.string(),
+  "username": zod.string(),
+  "averageScore": zod.number().min(getMonthlyLeaderboardTop3ResponseWinnersItemAverageScoreMin).max(getMonthlyLeaderboardTop3ResponseWinnersItemAverageScoreMax),
+  "testCount": zod.number().min(1),
+  "currentRank": zod.number().min(1).max(getMonthlyLeaderboardTop3ResponseWinnersItemCurrentRankMax),
+  "rank": zod.number().min(1).max(getMonthlyLeaderboardTop3ResponseWinnersItemRankMax),
+  "walletBalance": zod.number(),
+  "recentResults": zod.array(zod.object({
+  "testName": zod.string(),
+  "percentage": zod.number().min(getMonthlyLeaderboardTop3ResponseWinnersItemRecentResultsItemPercentageMin).max(getMonthlyLeaderboardTop3ResponseWinnersItemRecentResultsItemPercentageMax),
+  "completedAt": zod.string(),
+  "score": zod.number().min(getMonthlyLeaderboardTop3ResponseWinnersItemRecentResultsItemScoreMin),
+  "totalQuestions": zod.number().min(1)
+})),
+  "award": zod.union([zod.object({
+  "rank": zod.number().min(1).max(getMonthlyLeaderboardTop3ResponseWinnersItemAwardOneRankMax),
+  "rewardType": zod.enum(['wallet', 'subscription']),
+  "amount": zod.number().min(getMonthlyLeaderboardTop3ResponseWinnersItemAwardOneAmountMin).nullish(),
+  "months": zod.number().min(1).max(getMonthlyLeaderboardTop3ResponseWinnersItemAwardOneMonthsMax).nullish(),
+  "status": zod.enum(['pending', 'applying', 'applied', 'failed']),
+  "whatsappStatus": zod.enum(['pending', 'sending', 'sent', 'failed', 'skipped'])
+}),zod.null()])
+})).max(getMonthlyLeaderboardTop3ResponseWinnersMax),
+  "awards": zod.array(zod.object({
+  "userId": zod.string(),
+  "rank": zod.number().min(1).max(getMonthlyLeaderboardTop3ResponseAwardsItemRankMax),
+  "rewardType": zod.enum(['wallet', 'subscription']),
+  "amount": zod.number().min(getMonthlyLeaderboardTop3ResponseAwardsItemAmountMin).nullish(),
+  "months": zod.number().min(1).max(getMonthlyLeaderboardTop3ResponseAwardsItemMonthsMax).nullish(),
+  "status": zod.enum(['pending', 'applying', 'applied', 'failed']),
+  "whatsappStatus": zod.enum(['pending', 'sending', 'sent', 'failed', 'skipped'])
+}))
+})
+
+
+/**
+ * @summary Apply an approved monthly leaderboard reward once
+ */
+export const awardMonthlyLeaderboardBodyMonthMax = 12;
+
+export const awardMonthlyLeaderboardBodyYearMin = 2000;
+export const awardMonthlyLeaderboardBodyYearMax = 2200;
+
+
+export const awardMonthlyLeaderboardBodyAwardsItemRankMax = 3;
+
+export const awardMonthlyLeaderboardBodyAwardsItemAmountExclusiveMin = 0;
+export const awardMonthlyLeaderboardBodyAwardsItemAmountMax = 10000;
+
+export const awardMonthlyLeaderboardBodyAwardsItemMonthsMax = 12;
+
+export const awardMonthlyLeaderboardBodyAwardsMax = 3;
+
+
+
+export const AwardMonthlyLeaderboardBody = zod.object({
+  "month": zod.number().min(1).max(awardMonthlyLeaderboardBodyMonthMax),
+  "year": zod.number().min(awardMonthlyLeaderboardBodyYearMin).max(awardMonthlyLeaderboardBodyYearMax),
+  "awards": zod.array(zod.object({
+  "userId": zod.string().min(1),
+  "rank": zod.number().min(1).max(awardMonthlyLeaderboardBodyAwardsItemRankMax),
+  "rewardType": zod.enum(['wallet', 'subscription']),
+  "amount": zod.number().gt(awardMonthlyLeaderboardBodyAwardsItemAmountExclusiveMin).max(awardMonthlyLeaderboardBodyAwardsItemAmountMax).optional(),
+  "months": zod.number().min(1).max(awardMonthlyLeaderboardBodyAwardsItemMonthsMax).optional()
+})).min(1).max(awardMonthlyLeaderboardBodyAwardsMax)
+})
+
+export const AwardMonthlyLeaderboardResponse = zod.object({
+  "success": zod.boolean(),
+  "results": zod.array(zod.object({
+  "userId": zod.string(),
+  "success": zod.boolean(),
+  "alreadyApplied": zod.boolean().optional(),
+  "alreadyInProgress": zod.boolean().optional(),
+  "error": zod.string().optional()
+}))
 })
 
 

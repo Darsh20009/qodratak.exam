@@ -1966,6 +1966,311 @@ export interface QuantitativeBookQuizResult {
   unlockedNextLessonId: string | null;
 }
 
+export interface PublicMonthlyLeaderboardEntry {
+  userId: string;
+  username: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  averageScore: number;
+  /** @minimum 1 */
+  testCount: number;
+  /** @minimum 1 */
+  currentRank: number;
+}
+
+export interface PublicMonthlyLeaderboardMonth {
+  year: number;
+  month: number;
+  label: string;
+}
+
+export interface PublicMonthlyLeaderboard {
+  top10: PublicMonthlyLeaderboardEntry[];
+  userContext: PublicMonthlyLeaderboardEntry[];
+  /** @minimum 0 */
+  totalRealUsers: number;
+  month: PublicMonthlyLeaderboardMonth;
+  userRank: PublicMonthlyLeaderboardEntry | null;
+}
+
+export interface PublicMonthlyLeaderboardLeader {
+  id: string;
+  userId: string;
+  /**
+     * @minimum 1
+     * @maximum 3
+     */
+  rank: number;
+  displayName: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  averageScore: number;
+  /** @minimum 1 */
+  testCount: number;
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  month: number;
+  year: number;
+  monthLabel: string;
+}
+
+export type PublicMonthlyUserRankRankChange = typeof PublicMonthlyUserRankRankChange[keyof typeof PublicMonthlyUserRankRankChange];
+
+
+export const PublicMonthlyUserRankRankChange = {
+  up: 'up',
+  down: 'down',
+  stable: 'stable',
+} as const;
+
+export interface PublicMonthlyUserRank {
+  userId: string;
+  /** @minimum 0 */
+  currentRank: number;
+  /** @minimum 0 */
+  totalPoints: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  averageScore: number;
+  /** @minimum 0 */
+  testCount?: number;
+  /** @minimum 0 */
+  totalTests: number;
+  rankChange: PublicMonthlyUserRankRankChange;
+  month: PublicMonthlyLeaderboardMonth;
+}
+
+export interface MonthlyLeaderboardRecentResult {
+  testName: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  percentage: number;
+  completedAt: string;
+  /** @minimum 0 */
+  score: number;
+  /** @minimum 1 */
+  totalQuestions: number;
+}
+
+export type MonthlyLeaderboardAwardStatusRewardType = typeof MonthlyLeaderboardAwardStatusRewardType[keyof typeof MonthlyLeaderboardAwardStatusRewardType];
+
+
+export const MonthlyLeaderboardAwardStatusRewardType = {
+  wallet: 'wallet',
+  subscription: 'subscription',
+} as const;
+
+export type MonthlyLeaderboardAwardStatusStatus = typeof MonthlyLeaderboardAwardStatusStatus[keyof typeof MonthlyLeaderboardAwardStatusStatus];
+
+
+export const MonthlyLeaderboardAwardStatusStatus = {
+  pending: 'pending',
+  applying: 'applying',
+  applied: 'applied',
+  failed: 'failed',
+} as const;
+
+export type MonthlyLeaderboardAwardStatusWhatsappStatus = typeof MonthlyLeaderboardAwardStatusWhatsappStatus[keyof typeof MonthlyLeaderboardAwardStatusWhatsappStatus];
+
+
+export const MonthlyLeaderboardAwardStatusWhatsappStatus = {
+  pending: 'pending',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+  skipped: 'skipped',
+} as const;
+
+export interface MonthlyLeaderboardAwardStatus {
+  /**
+     * @minimum 1
+     * @maximum 3
+     */
+  rank: number;
+  rewardType: MonthlyLeaderboardAwardStatusRewardType;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  amount?: number | null;
+  /**
+     * @minimum 1
+     * @maximum 12
+     * @nullable
+     */
+  months?: number | null;
+  status: MonthlyLeaderboardAwardStatusStatus;
+  whatsappStatus: MonthlyLeaderboardAwardStatusWhatsappStatus;
+}
+
+export interface MonthlyLeaderboardWinner {
+  userId: string;
+  username: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  averageScore: number;
+  /** @minimum 1 */
+  testCount: number;
+  /**
+     * @minimum 1
+     * @maximum 3
+     */
+  currentRank: number;
+  /**
+     * @minimum 1
+     * @maximum 3
+     */
+  rank: number;
+  walletBalance: number;
+  recentResults: MonthlyLeaderboardRecentResult[];
+  award: MonthlyLeaderboardAwardStatus | null;
+}
+
+export type MonthlyLeaderboardAwardRecordRewardType = typeof MonthlyLeaderboardAwardRecordRewardType[keyof typeof MonthlyLeaderboardAwardRecordRewardType];
+
+
+export const MonthlyLeaderboardAwardRecordRewardType = {
+  wallet: 'wallet',
+  subscription: 'subscription',
+} as const;
+
+export type MonthlyLeaderboardAwardRecordStatus = typeof MonthlyLeaderboardAwardRecordStatus[keyof typeof MonthlyLeaderboardAwardRecordStatus];
+
+
+export const MonthlyLeaderboardAwardRecordStatus = {
+  pending: 'pending',
+  applying: 'applying',
+  applied: 'applied',
+  failed: 'failed',
+} as const;
+
+export type MonthlyLeaderboardAwardRecordWhatsappStatus = typeof MonthlyLeaderboardAwardRecordWhatsappStatus[keyof typeof MonthlyLeaderboardAwardRecordWhatsappStatus];
+
+
+export const MonthlyLeaderboardAwardRecordWhatsappStatus = {
+  pending: 'pending',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+  skipped: 'skipped',
+} as const;
+
+export interface MonthlyLeaderboardAwardRecord {
+  userId: string;
+  /**
+     * @minimum 1
+     * @maximum 3
+     */
+  rank: number;
+  rewardType: MonthlyLeaderboardAwardRecordRewardType;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  amount?: number | null;
+  /**
+     * @minimum 1
+     * @maximum 12
+     * @nullable
+     */
+  months?: number | null;
+  status: MonthlyLeaderboardAwardRecordStatus;
+  whatsappStatus: MonthlyLeaderboardAwardRecordWhatsappStatus;
+}
+
+export interface MonthlyLeaderboardSnapshot {
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  month: number;
+  /**
+     * @minimum 2000
+     * @maximum 2200
+     */
+  year: number;
+  monthLabel: string;
+  isClosed: boolean;
+  /** @minimum 0 */
+  totalEligibleStudents: number;
+  /** @maxItems 3 */
+  winners: MonthlyLeaderboardWinner[];
+  awards: MonthlyLeaderboardAwardRecord[];
+}
+
+export type MonthlyLeaderboardAwardInputRewardType = typeof MonthlyLeaderboardAwardInputRewardType[keyof typeof MonthlyLeaderboardAwardInputRewardType];
+
+
+export const MonthlyLeaderboardAwardInputRewardType = {
+  wallet: 'wallet',
+  subscription: 'subscription',
+} as const;
+
+export interface MonthlyLeaderboardAwardInput {
+  /** @minLength 1 */
+  userId: string;
+  /**
+     * @minimum 1
+     * @maximum 3
+     */
+  rank: number;
+  rewardType: MonthlyLeaderboardAwardInputRewardType;
+  /**
+     * @maximum 10000
+     * @exclusiveMinimum 0
+     */
+  amount?: number;
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  months?: number;
+}
+
+export interface MonthlyLeaderboardAwardsInput {
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  month: number;
+  /**
+     * @minimum 2000
+     * @maximum 2200
+     */
+  year: number;
+  /**
+     * @minItems 1
+     * @maxItems 3
+     */
+  awards: MonthlyLeaderboardAwardInput[];
+}
+
+export interface MonthlyLeaderboardAwardOutcome {
+  userId: string;
+  success: boolean;
+  alreadyApplied?: boolean;
+  alreadyInProgress?: boolean;
+  error?: string;
+  [key: string]: unknown;
+ }
+
+export interface MonthlyLeaderboardAwardsResult {
+  success: boolean;
+  results: MonthlyLeaderboardAwardOutcome[];
+}
+
 export interface DoctorPortalReference {
   title: string;
   url: string;
@@ -2164,5 +2469,18 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
+};
+
+export type GetMonthlyLeaderboardTop3Params = {
+/**
+ * @minimum 1
+ * @maximum 12
+ */
+month: number;
+/**
+ * @minimum 2000
+ * @maximum 2200
+ */
+year: number;
 };
 

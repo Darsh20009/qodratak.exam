@@ -469,17 +469,17 @@ export default function DoctorPortalPage() {
   return (
     <main className="doctor-portal min-h-[100dvh] pb-12" style={doctorThemeStyle} dir={direction} lang={language} data-testid="doctor-portal-content">
       <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-7 lg:px-10">
-        <header className="flex items-center justify-between gap-4 py-2">
-          <div className="flex items-center gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-3 py-2">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[hsl(var(--doctor-teal))] text-white">
               <BookOpen size={19} strokeWidth={2.2} />
             </div>
-            <div>
-               <p className="text-sm font-extrabold tracking-tight text-foreground">{copy.pageTitle}</p>
-              <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">{copy.pageSubtitle}</p>
+            <div className="min-w-0">
+               <p className="break-words text-sm font-extrabold tracking-tight text-foreground">{copy.pageTitle}</p>
+              <p className="mt-0.5 break-words text-[11px] font-medium text-muted-foreground">{copy.pageSubtitle}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setLanguage(language === "ar" ? "en" : "ar")}
@@ -489,7 +489,7 @@ export default function DoctorPortalPage() {
             >
               {language === "ar" ? copy.switchToEnglish : copy.switchToArabic}
             </button>
-            <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground" data-testid="status-private-learning">
+            <div className="flex max-w-full items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground" data-testid="status-private-learning">
               <ShieldCheck size={15} className="text-[hsl(var(--doctor-teal))]" />
               {copy.privateSpace}
             </div>
@@ -507,7 +507,7 @@ export default function DoctorPortalPage() {
                 <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">{copy.privateSpace}</p>
               </div>
             </div>
-            <nav aria-label={copy.navLabel} className="flex gap-2 overflow-x-auto lg:flex-col">
+            <nav aria-label={copy.navLabel} className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:pb-0">
               {doctorViews.map(({ id, labelKey, icon: Icon }) => {
                 const selected = activeView === id;
                 return (
@@ -517,10 +517,10 @@ export default function DoctorPortalPage() {
                     onClick={() => navigateDoctorView(id)}
                     aria-current={selected ? "page" : undefined}
                     data-testid={`doctor-nav-${id}`}
-                    className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors lg:w-full ${selected ? "bg-[hsl(var(--doctor-teal))] text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+                    className={`inline-flex min-h-11 max-w-[78vw] shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors lg:max-w-none lg:w-full ${selected ? "bg-[hsl(var(--doctor-teal))] text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
                   >
                     <Icon size={17} aria-hidden="true" />
-                    <span>{copy[labelKey]}</span>
+                    <span className="break-words">{copy[labelKey]}</span>
                   </button>
                 );
               })}
@@ -531,7 +531,7 @@ export default function DoctorPortalPage() {
             {activeView === "dashboard" && (
               <section className="space-y-5" data-testid="doctor-dashboard-home">
                 <div
-                  className="relative overflow-hidden rounded-[2rem] px-6 py-8 text-white shadow-sm sm:px-9 sm:py-10"
+                  className="relative overflow-hidden rounded-[1.5rem] px-5 py-7 text-white shadow-sm sm:rounded-[2rem] sm:px-9 sm:py-10"
                   style={{ background: "linear-gradient(125deg, hsl(164 32% 19%), hsl(164 32% 29%) 58%, hsl(168 36% 37%))" }}
                 >
                   <div className="pointer-events-none absolute -left-16 -top-24 h-72 w-72 rounded-full border border-white/10" aria-hidden="true">
@@ -542,8 +542,8 @@ export default function DoctorPortalPage() {
                     <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold">
                       <Stethoscope size={15} /> {copy.dashboardBadge}
                     </span>
-                    <h1 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">{copy.dashboardTitle}</h1>
-                    <p className="mt-3 max-w-xl text-sm leading-7 text-white/80 sm:text-base">
+                    <h1 className="mt-5 break-words text-3xl font-black leading-tight sm:text-4xl">{copy.dashboardTitle}</h1>
+                    <p className="mt-3 max-w-xl break-words text-sm leading-7 text-white/80 sm:text-base">
                       {copy.dashboardDescription}
                     </p>
                     <button
@@ -582,7 +582,7 @@ export default function DoctorPortalPage() {
                       <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[hsl(var(--doctor-teal)/.09)] text-[hsl(var(--doctor-teal))]"><BookOpen size={19} /></div>
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-bold text-muted-foreground">{copy.resumeLabel}</p>
-                        <h2 className="mt-1 text-lg font-extrabold text-foreground">{currentLesson ? lessonTitle(currentLesson) : copy.startFirstLesson}</h2>
+                  <h2 className="mt-1 break-words text-lg font-extrabold text-foreground">{currentLesson ? lessonTitle(currentLesson) : copy.startFirstLesson}</h2>
                         <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">{currentLesson ? lessonSummary(currentLesson) : copy.openCurriculum}</p>
                       </div>
                     </div>
@@ -663,7 +663,7 @@ export default function DoctorPortalPage() {
                     return (
                       <article key={lesson.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5">
                         <div>
-                          <h2 className="font-extrabold text-foreground">{lessonTitle(lesson)}</h2>
+                          <h2 className="break-words font-extrabold text-foreground">{lessonTitle(lesson)}</h2>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {lesson.questions.length} {copy.questions} · {latest
                               ? `${copy.lastScore} ${latest.score} ${language === "en" ? "of" : "من"} ${latest.total}`
@@ -787,7 +787,7 @@ export default function DoctorPortalPage() {
                       <span className="flex min-w-0 items-center gap-3">
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[hsl(var(--doctor-teal)/.09)] text-xs font-extrabold text-[hsl(var(--doctor-teal))]">{String(moduleIndex + 1).padStart(2, "0")}</span>
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-bold text-foreground">{moduleTitle(module)}</span>
+              <span className="block break-words text-sm font-bold text-foreground">{moduleTitle(module)}</span>
                           <span className="mt-0.5 block text-[11px] text-muted-foreground">{moduleDone}/{module.lessons.length} {copy.completed}</span>
                         </span>
                       </span>
@@ -806,7 +806,7 @@ export default function DoctorPortalPage() {
                                 {isDone ? <Check size={12} /> : lessonIndex + 1}
                               </span>
                               <span className="min-w-0 flex-1">
-                                <span className={`block text-xs font-bold leading-5 ${selected ? "text-[hsl(var(--doctor-teal))]" : "text-foreground"}`}>{lessonTitle(lesson)}</span>
+                                <span className={`block break-words text-xs font-bold leading-5 ${selected ? "text-[hsl(var(--doctor-teal))]" : "text-foreground"}`}>{lessonTitle(lesson)}</span>
                                 <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground"><Clock3 size={11} /> {lesson.estimatedMinutes} {copy.minutes}</span>
                               </span>
                               {selected && <ChevronLeft size={15} className="mt-1 shrink-0 text-[hsl(var(--doctor-teal))]" />}
@@ -846,7 +846,7 @@ export default function DoctorPortalPage() {
                       </button>
                     </div>
                   </div>
-                  <h2 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-3xl" data-testid={`text-lesson-title-${currentLesson.id}`}>{lessonTitle(currentLesson)}</h2>
+                  <h2 className="mt-5 break-words text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-3xl" data-testid={`text-lesson-title-${currentLesson.id}`}>{lessonTitle(currentLesson)}</h2>
                   <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground" data-testid={`text-lesson-summary-${currentLesson.id}`}>{lessonSummary(currentLesson)}</p>
                   <DoctorPortalIllustration lessonId={currentLesson.id} language={language} />
                   <div className="my-7 h-px bg-border" />
@@ -857,7 +857,7 @@ export default function DoctorPortalPage() {
                           <span className="h-6 w-1 rounded-full bg-[hsl(var(--doctor-teal))]" />
                           {section.heading}
                         </h3>
-                        <p className="mt-3 whitespace-pre-line text-[15px] leading-8 text-foreground/80">{section.body}</p>
+                        <p className="mt-3 whitespace-pre-line break-words text-[15px] leading-8 text-foreground/80">{section.body}</p>
                       </section>
                     ))}
                   </div>
@@ -871,7 +871,7 @@ export default function DoctorPortalPage() {
                               data-testid={`link-reference-${currentLesson.id}-${index}`}
                               className="group inline-flex items-start gap-2 text-sm font-semibold leading-6 text-[hsl(var(--doctor-teal))] hover:underline">
                               <ExternalLink size={14} className="mt-1 shrink-0" />
-                              <span>{reference.title}<span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">{copy.license}: {language === "en" ? "External CC BY-NC-SA 4.0 reference; linked for reading only. Text and images are not republished." : reference.license}</span></span>
+                              <span className="min-w-0 break-words">{reference.title}<span className="mt-0.5 block break-words text-[11px] font-medium text-muted-foreground">{copy.license}: {language === "en" ? "External CC BY-NC-SA 4.0 reference; linked for reading only. Text and images are not republished." : reference.license}</span></span>
                             </a>
                           </li>
                         ))}

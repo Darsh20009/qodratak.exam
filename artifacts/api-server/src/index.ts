@@ -10,6 +10,7 @@ import { startPushScheduler } from "./services/pushService";
 import { notifyAdminIncomingEmail, startAdminWhatsAppReportScheduler } from "./services/adminWhatsAppNotifications";
 import { onWhatsAppMessage, restoreWhatsAppSession } from "./services/whatsappService";
 import { startIncomingEmailWatcher } from "./services/emailInboxService";
+import { startMonthlyLeaderboardSchedulers } from "./services/monthlyLeaderboardService";
 import { storage } from "./storage";
 import { chatWebSocketServer } from "./websocket";
 import { logger } from "./lib/logger";
@@ -81,6 +82,7 @@ startNotificationScheduler();
 startExamResultNotificationWorker();
 startPushScheduler();
 startAdminWhatsAppReportScheduler();
+startMonthlyLeaderboardSchedulers();
 startIncomingEmailWatcher((message) =>
   notifyAdminIncomingEmail({
     from: message.from,
