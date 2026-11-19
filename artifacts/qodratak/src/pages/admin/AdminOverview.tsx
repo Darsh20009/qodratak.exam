@@ -29,10 +29,10 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
 
 function MetricCard({ label, value, helper, icon: Icon, tone, values }: { label: string; value: string; helper: string; icon: typeof Users; tone: 'teal' | 'gold' | 'coral' | 'ink'; values: number[] }) {
   const styles = {
-    teal: { icon: 'bg-[#e0f1ec] text-[#237f79]', line: '#237f79' },
-    gold: { icon: 'bg-[#f7edd8] text-[#9a722b]', line: '#c99d4d' },
-    coral: { icon: 'bg-[#fae4df] text-[#bd6558]', line: '#dd7868' },
-    ink: { icon: 'bg-[#e6e6ef] text-[#5e5a82]', line: '#7c7698' },
+    teal: { icon: 'bg-accent/10 text-accent', line: 'var(--brand-signal)' },
+    gold: { icon: 'bg-accent/10 text-accent', line: 'var(--brand-signal)' },
+    coral: { icon: 'bg-accent/10 text-accent', line: 'var(--brand-signal)' },
+    ink: { icon: 'bg-accent/10 text-accent', line: 'var(--brand-signal)' },
   }[tone];
   return <article className="admin-overview-card group rounded-[1.35rem] border border-[#dfe4df] bg-[#fbfcf8] p-5 shadow-[0_10px_30px_rgba(31,50,47,0.05)] transition duration-300 hover:-translate-y-0.5 hover:border-[#b9d6cc] hover:shadow-[0_16px_38px_rgba(31,50,47,0.1)]">
     <div className="flex items-start justify-between gap-3"><span className={`flex h-10 w-10 items-center justify-center rounded-[0.85rem] ${styles.icon}`}><Icon className="h-[18px] w-[18px]" strokeWidth={1.8} /></span><Sparkline values={values} color={styles.line} /></div>
@@ -42,7 +42,7 @@ function MetricCard({ label, value, helper, icon: Icon, tone, values }: { label:
 }
 
 function Heading({ icon: Icon, title, detail }: { icon: typeof Activity; title: string; detail: string }) {
-  return <div className="flex items-start gap-3"><span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e8f2ed] text-[#237f79]"><Icon className="h-4 w-4" strokeWidth={1.8} /></span><div><h2 className="text-[15px] font-extrabold text-[#173834]">{title}</h2><p className="mt-1 text-[11px] leading-5 text-[#86918a]">{detail}</p></div></div>;
+  return <div className="flex items-start gap-3"><span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"><Icon className="h-4 w-4" strokeWidth={1.8} /></span><div><h2 className="text-[15px] font-extrabold text-[#173834]">{title}</h2><p className="mt-1 text-[11px] leading-5 text-[#86918a]">{detail}</p></div></div>;
 }
 
 function StatusRow({ icon: Icon, label, detail, warning = false }: { icon: typeof Database; label: string; detail: string; warning?: boolean }) {
@@ -56,10 +56,10 @@ export default function AdminOverview({ stats, pendingSubCount, pendingInstCount
   const subscriptionRatio = stats.users.totalUsers ? Math.min(100, Math.round((stats.subscriptions.activeSubscriptions / stats.users.totalUsers) * 100)) : 0;
   const card = 'admin-overview-card rounded-[1.45rem] border border-[#dfe4df] bg-[#fbfcf8] p-5 shadow-[0_10px_30px_rgba(31,50,47,0.04)] sm:p-6';
   const quick = [
-    { tab: 'subscriptions', label: 'الاشتراكات', sub: `${number(pendingSubCount)} تحتاج مراجعة`, icon: CreditCard, tone: 'text-[#237f79] bg-[#e5f2ed]' },
-    { tab: 'questions', label: 'بنك الأسئلة', sub: 'إدارة المحتوى', icon: BookOpen, tone: 'text-[#9a722b] bg-[#f8edd8]' },
-    { tab: 'exams', label: 'الاختبارات', sub: `${number(stats.tests.testsToday)} اليوم`, icon: FileText, tone: 'text-[#bd6558] bg-[#fae5df]' },
-    { tab: 'email', label: 'إرسال بريد', sub: 'التواصل مع الطلاب', icon: Mail, tone: 'text-[#5e5a82] bg-[#ebeaf3]' },
+    { tab: 'subscriptions', label: 'الاشتراكات', sub: `${number(pendingSubCount)} تحتاج مراجعة`, icon: CreditCard, tone: 'text-accent bg-accent/10' },
+    { tab: 'questions', label: 'بنك الأسئلة', sub: 'إدارة المحتوى', icon: BookOpen, tone: 'text-accent bg-accent/10' },
+    { tab: 'exams', label: 'الاختبارات', sub: `${number(stats.tests.testsToday)} اليوم`, icon: FileText, tone: 'text-accent bg-accent/10' },
+    { tab: 'email', label: 'إرسال بريد', sub: 'التواصل مع الطلاب', icon: Mail, tone: 'text-accent bg-accent/10' },
   ];
   return <main dir="rtl" className="admin-overview-premium min-h-full bg-[#f2f5f0] px-3 py-4 text-right text-[#173834] sm:px-5 lg:px-8 lg:py-7">
     <div className="mx-auto max-w-[1480px]">

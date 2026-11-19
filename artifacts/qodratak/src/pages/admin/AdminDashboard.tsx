@@ -13,6 +13,7 @@ import EmailAdminTab from './EmailAdminTab';
 import AdminOverview from './AdminOverview';
 import AdminInstitutionsTab, { type InstitutionPrefill } from '@/components/admin/AdminInstitutionsTab';
 import AdminQuestionContributionsTab from '@/components/admin/AdminQuestionContributionsTab';
+import { RoleGuidesPanel } from '@/components/RoleGuidesPanel';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -61,6 +62,7 @@ interface ActiveInstitution { id: string; name: string; nameEn?: string; type: s
 
 const NAV_ITEMS = [
   { key: 'overview', icon: LayoutDashboard, label: 'نظرة عامة', color: 'text-[#625D69]' },
+  { key: 'role-guide', icon: Video, label: 'دليل فيديوهات الإدارة', color: 'text-primary' },
   { key: 'users', icon: Users, label: 'الطلاب', color: 'text-[#B65D36]' },
   { key: 'teachers', icon: UserCheck, label: 'المدرسون', color: 'text-cyan-300' },
   { key: 'accounts', icon: UserCog, label: 'إدارة الحسابات', color: 'text-cyan-300' },
@@ -92,6 +94,7 @@ const NAV_ITEMS = [
 
 const PRIMARY_ADMIN_NAV_KEYS = new Set([
   'overview',
+  'role-guide',
   'users',
   'teachers',
   'accounts',
@@ -109,6 +112,10 @@ const ADMIN_PAGE_TIPS: Record<string, { intro: string; steps: string[] }> = {
   overview: {
     intro: 'ابدأ من هنا لمتابعة حالة المنصة قبل الدخول إلى التفاصيل.',
     steps: ['راجع الاشتراكات والطلبات المعلقة أولًا.', 'استخدم الإجراءات السريعة للانتقال إلى أكثر المهام تكرارًا.', 'حدّث البيانات من زر التحديث بعد أي إجراء.'],
+  },
+  'role-guide': {
+    intro: 'شاهد الدليل المصور للوحة الإدارة من هذه الصفحة.',
+    steps: ['كل شرح الإدارة في مكان واحد.', 'ارجع إلى الأقسام من القائمة بعد المشاهدة.', 'مكتبة فيديوهات المحتوى مستقلة ولا تتغير هنا.'],
   },
   users: {
     intro: 'ابحث عن حسابات الطلاب وتابع نشاطهم وبياناتهم الأساسية.',
@@ -804,6 +811,9 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
             ) : (
               <div className="rounded-[1.5rem] border border-white/[0.08] bg-[#0d1c2c] p-10 text-center text-sm text-slate-400">تعذر تحميل ملخص المنصة.</div>
             )
+          )}
+          {activeTab === 'role-guide' && (
+            <RoleGuidesPanel audience="admin" viewerId={admin?._id || admin?.id || admin?.username} />
           )}
 
           {/* ─── USERS ─── */}

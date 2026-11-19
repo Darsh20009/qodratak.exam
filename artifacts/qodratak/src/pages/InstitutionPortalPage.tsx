@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/use-user";
 import { RoleBasedLayout } from "@/components/layouts/RoleBasedLayout";
+import { RoleGuidesPanel } from "@/components/RoleGuidesPanel";
 import { cn } from "@/lib/utils";
 import {
   ROLE_LABEL, TYPE_LABEL, daysLeft, fmtDate, roleHome, useAssignTeachers, useInstitutionDashboard, useMembership,
@@ -18,10 +19,10 @@ import {
 } from "@/lib/institutionApi";
 import { CodeRevealDialog, InviteRow, PerformanceTag, SkeletonBoard, StudentResultsSheet } from "@/components/institution/InstitutionShared";
 
-type InstitutionTab = "overview" | "students" | "teachers" | "invites" | "assignments";
+type InstitutionTab = "overview" | "students" | "teachers" | "invites" | "assignments" | "guides";
 function readInstitutionTab(search: string): InstitutionTab {
   const tab = new URLSearchParams(search).get("tab");
-  return tab === "students" || tab === "teachers" || tab === "invites" || tab === "assignments" ? tab : "overview";
+  return tab === "students" || tab === "teachers" || tab === "invites" || tab === "assignments" || tab === "guides" ? tab : "overview";
 }
 
 const card = "rounded-2xl border border-[#24202D]/10 bg-[#FFFCF7] dark:border-white/10 dark:bg-[#151621]";
@@ -340,7 +341,7 @@ function Director() {
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex rounded-xl border border-[#24202D]/10 bg-[#FFFCF7] p-1 dark:border-white/10 dark:bg-[#151621]">
-            {([["overview", "نظرة عامة"], ["students", `الطلاب (${students.length})`], ["teachers", `المعلمون (${teachers.length})`], ["assignments", "اختبارات المؤسسة"], ["invites", "أكواد الانضمام"]] as const).map(([k, l]) => (
+            {([["overview", "نظرة عامة"], ["students", `الطلاب (${students.length})`], ["teachers", `المعلمون (${teachers.length})`], ["assignments", "اختبارات المؤسسة"], ["invites", "أكواد الانضمام"], ["guides", "دليل الفيديوهات"]] as const).map(([k, l]) => (
               <button key={k} data-testid={`tab-${k}`} aria-current={tab === k ? "page" : undefined} onClick={() => selectTab(k)} className={cn("rounded-lg px-4 py-2 text-xs font-black transition", tab === k ? "bg-[#171723] text-white dark:bg-[#91D7C5] dark:text-[#171723]" : "text-[#6B625B] dark:text-slate-400")}>{l}</button>
             ))}
           </div>
@@ -352,7 +353,9 @@ function Director() {
           )}
         </div>
 
-        {tab === "overview" ? (
+        {tab === "guides" ? (
+          <RoleGuidesPanel audience="institution" viewerId={user?.id || (user as any)?._id || user?.username} />
+        ) : tab === "overview" ? (
           <>
           <section className={cn(card, "grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4")} aria-label="اختصارات إدارة المؤسسة">
             {([

@@ -2410,3 +2410,113 @@ svg.lucide-sparkles-icon {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Keep the admin and institution workspaces on the same calm Qudratak palette. */
+.qodratak-institution-surface {
+  --admin-surface: #f2f5f0;
+  --admin-panel: #fbfcf8;
+  --admin-panel-muted: #f7faf6;
+  --admin-border: #dfe4df;
+  --admin-text: #173834;
+  --admin-muted: #75807a;
+  --admin-navigation: #ffffff;
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 211 54% 11%;
+  --sidebar-accent: var(--brand-signal-hsl);
+  --sidebar-accent-foreground: 211 54% 11%;
+  background-color: var(--admin-surface) !important;
+  color: var(--admin-text) !important;
+}
+
+.dark .qodratak-institution-surface {
+  --admin-surface: #07111f;
+  --admin-panel: #0d1c2c;
+  --admin-panel-muted: #12283a;
+  --admin-border: rgba(255, 255, 255, 0.1);
+  --admin-text: #f3f7f4;
+  --admin-muted: #94a7a1;
+  --admin-navigation: #0a1726;
+  --sidebar: 211 54% 11%;
+  --sidebar-foreground: 0 0% 95%;
+  --sidebar-accent: var(--brand-signal-hsl);
+  --sidebar-accent-foreground: 211 54% 11%;
+}
+
+.qodratak-institution-sidebar-panel {
+  background-color: var(--admin-navigation, hsl(var(--sidebar))) !important;
+  color: hsl(var(--sidebar-foreground)) !important;
+}
+
+.qodratak-institution-surface [class~="bg-[#0E0F17]"],
+.qodratak-institution-surface [class~="bg-[#F7F4EE]"] {
+  background-color: var(--admin-surface) !important;
+}
+
+.qodratak-institution-surface [class~="bg-[#FFFCF7]"],
+.qodratak-institution-surface [class~="bg-[#151621]"],
+.qodratak-institution-surface [class~="bg-[#12131C]"] {
+  background-color: var(--admin-panel) !important;
+}
+
+.qodratak-institution-surface [class~="bg-[#F1EEE8]"] {
+  background-color: var(--admin-panel-muted) !important;
+}
+
+.qodratak-institution-surface [class~="bg-[#171723]"] {
+  background-color: hsl(var(--primary)) !important;
+}
+
+.qodratak-institution-surface [class~="text-[#171723]"],
+.qodratak-institution-surface [class~="text-[#4F4A58]"] {
+  color: hsl(var(--foreground)) !important;
+}
+
+.qodratak-institution-surface [class~="text-[#6B625B]"],
+.qodratak-institution-surface [class~="text-[#8B8278]"] {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+.qodratak-institution-surface [class~="border-[#24202D]/10"],
+.qodratak-institution-surface [class~="border-[#24202D]/15"],
+.qodratak-institution-surface [class~="border-[#24202D]/20"] {
+  border-color: var(--admin-border) !important;
+}
+
+.qodratak-institution-surface [class~="bg-[#91D7C5]"],
+.qodratak-institution-surface [class~="dark:bg-[#91D7C5]"],
+.qodratak-institution-surface [class~="bg-[#C4553F]"] {
+  background-color: var(--brand-signal) !important;
+  color: hsl(var(--accent-foreground)) !important;
+}
+
+.qodratak-institution-surface [class~="text-[#91D7C5]"],
+.qodratak-institution-surface [class~="text-[#C4553F]"] {
+  color: var(--brand-signal) !important;
+}
+
+.qodratak-institution-surface [class~="border-[#91D7C5]"],
+.qodratak-institution-surface [class~="border-[#C4553F]/30"] {
+  border-color: hsl(var(--brand-signal-hsl) / .35) !important;
+}
+
+.qodratak-admin-surface [class~="bg-[#b8f36b]"] {
+  background-color: var(--brand-signal) !important;
+}
+
+.qodratak-admin-surface [class~="bg-[#b8f36b]/10"] {
+  background-color: hsl(var(--brand-signal-hsl) / .14) !important;
+}
+
+.qodratak-admin-surface [class~="border-[#b8f36b]/20"],
+.qodratak-admin-surface [class~="border-[#b8f36b]/25"] {
+  border-color: hsl(var(--brand-signal-hsl) / .35) !important;
+}
+
+.qodratak-admin-surface [class~="text-[#b8f36b]"],
+.qodratak-admin-surface [class~="text-[#d7ffa1]"] {
+  color: var(--brand-signal) !important;
+}
+
+.light .qodratak-admin-surface > aside [class~="text-[#d7ffa1]"] {
+  color: var(--brand-signal) !important;
+}

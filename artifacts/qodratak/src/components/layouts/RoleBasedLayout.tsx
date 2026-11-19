@@ -29,7 +29,8 @@ import {
   LogOut,
   GraduationCap,
   Building2,
-  ClipboardList
+  ClipboardList,
+  PlayCircle,
 } from 'lucide-react';
 import type { UserRole } from '@shared/permissions';
 import { BrandMark } from '@/components/BrandMark';
@@ -61,6 +62,7 @@ const institutionAdminNavItems: NavItem[] = [
   { title: 'المعلمون', url: '/institution?tab=teachers', icon: GraduationCap },
   { title: 'اختبارات المؤسسة', url: '/institution?tab=assignments', icon: ClipboardList },
   { title: 'أكواد الانضمام', url: '/institution?tab=invites', icon: ClipboardList },
+  { title: 'دليل الفيديوهات', url: '/institution?tab=guides', icon: PlayCircle },
 ];
 
 const systemAdminNavItems: NavItem[] = [
@@ -144,7 +146,7 @@ export function RoleBasedLayout({ children, role, user, onLogout }: RoleBasedLay
 
   return (
     <SidebarProvider style={sidebarStyle}>
-      <div className="qodratak-page-surface flex h-screen w-full" dir={isInstitutionAdmin ? 'rtl' : undefined}>
+      <div className={`qodratak-page-surface flex h-screen w-full ${isInstitutionAdmin ? 'qodratak-institution-surface' : ''}`} dir={isInstitutionAdmin ? 'rtl' : undefined}>
         <Sidebar
           side={isInstitutionAdmin ? 'right' : 'left'}
           dir={isInstitutionAdmin ? 'rtl' : undefined}
