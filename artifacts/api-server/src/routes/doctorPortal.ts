@@ -20,6 +20,10 @@ import {
   normalizeDoctorPortalPhone,
   publicDoctorPortalCourse,
 } from "../services/doctorPortalCourse";
+import {
+  buildDoctorPortalQuizHistoryAppend,
+  toDoctorPortalProgressResponse,
+} from "../services/doctorPortalProgress";
 
 const router = Router();
 
@@ -76,26 +80,6 @@ const requireDoctorPortalAccount: RequestHandler = async (req, res, next) => {
   }
 };
 
-function toProgressResponse(progress: any) {
-  const rawQuizResults = progress?.quizResults;
-  const quizEntries: [string, any][] =
-    rawQuizResults instanceof Map
-      ? Array.from(rawQuizResults.entries())
-      : Object.entries(rawQuizResults || {});
-
-  return {
-    completedLessonIds: Array.isArray(progress?.completedLessonIds)
-      ? progress.completedLessonIds
-      : [],
-    quizResults: quizEntries.map(([lessonId, result]) => ({
-      lessonId,
-      score: Number(result.score),
-      total: Number(result.total),
-      attemptedAt: new Date(result.attemptedAt).toISOString(),
-    })),
-  };
-}
-
 async function loadProgress(userId: string) {
   return DoctorPortalProgress.findOne({ userId }).lean();
 }
@@ -127,7 +111,7 @@ router.get("/", requireAuth, requireDoctorPortalAccount, async (req, res): Promi
     const response = GetDoctorPortalResponse.parse({
       displayName: "هنا ياسر",
       course: publicDoctorPortalCourse(),
-      progress: toProgressResponse(savedProgress),
+      progress: toDoctorPortalProgressResponse(savedProgress),
     });
     res.set("Cache-Control", "private, no-store");
     res.json(response);
@@ -164,7 +148,7 @@ router.patch(
         { upsert: true, new: true, setDefaultsOnInsert: true },
       ).lean();
       const response = UpdateDoctorPortalLessonProgressResponse.parse(
-        toProgressResponse(progress),
+        toDoctorPortalProgressResponse(progress),
       );
       res.set("Cache-Control", "private, no-store");
       res.json(response);
@@ -200,6 +184,18 @@ router.post(
     try {
       const userId = String((req as any).doctorPortalUserId);
       const attemptedAt = new Date();
+      const attempt = {
+        attemptId: new mongoose.Types.ObjectId().toString(),
+        lessonId: lesson.id,
+        score: graded.score,
+        total: graded.total,
+        attemptedAt: attemptedAt.toISOString(),
+      };
+      const previousProgress = await loadProgress(userId);
+      const quizHistoryAppend = buildDoctorPortalQuizHistoryAppend(
+        previousProgress,
+        attempt,
+      );
       const progress = await DoctorPortalProgress.findOneAndUpdate(
         { userId },
         {
@@ -208,6 +204,14 @@ router.post(
               score: graded.score,
               total: graded.total,
               attemptedAt,
+            },
+          },
+          $push: {
+            quizHistory: {
+              $each: quizHistoryAppend.map((entry) => ({
+                ...entry,
+                attemptedAt: new Date(entry.attemptedAt),
+              })),
             },
           },
           $setOnInsert: { userId },
@@ -219,7 +223,7 @@ router.post(
         score: graded.score,
         total: graded.total,
         results: graded.results,
-        progress: toProgressResponse(progress),
+          progress: toDoctorPortalProgressResponse(progress),
       });
       res.set("Cache-Control", "private, no-store");
       res.json(response);

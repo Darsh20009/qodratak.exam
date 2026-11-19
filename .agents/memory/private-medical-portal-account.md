@@ -11,6 +11,10 @@ The designated account should land in a separate medical dashboard with only med
 
 The portal needs a persistent Arabic/English selector. Switching languages must translate navigation, every lesson and quiz, feedback, references, and downloadable notes; keep quiz option order unchanged so answer indices remain valid.
 
+Medical result history is limited to quizzes taken inside this portal, separate from Qudratak aptitude-test results. Save every real submitted attempt with its lesson, score, and date. Preserve the last known legacy score, but never fabricate attempts that were overwritten before history existed.
+
+The designated account receives the standard three-day free trial on first verified provisioning. Do not restart a trial that was already used or expired, and keep account settings and server-backed logout available after expiration.
+
 **Why:** The user wants a unique private account and a complete, respectful, separate medical learning experience—not general aptitude pages or unreviewed placeholders.
 
-**How to apply:** Keep the allowlisted phone server-side, verify ownership before creating the account, route that account into its medical dashboard after login or registration, and build reviewed course materials in stages. Keep both language versions aligned when adding lessons, quizzes, or study notes.
+**How to apply:** Keep the allowlisted phone server-side, verify ownership before creating the account, route that account into its medical dashboard after login or registration, and build reviewed course materials in stages. Keep both language versions aligned when adding lessons, quizzes, or study notes. Maintain account-bound trial dates and append medical quiz history without mixing in aptitude results.

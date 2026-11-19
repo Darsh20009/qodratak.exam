@@ -42,6 +42,7 @@ export * from './doctorPortalProgress';
 export * from './doctorPortalQuestion';
 export * from './doctorPortalQuestionResult';
 export * from './doctorPortalQuizAnswer';
+export * from './doctorPortalQuizHistoryEntry';
 export * from './doctorPortalQuizInput';
 export * from './doctorPortalQuizResult';
 export * from './doctorPortalQuizSummary';

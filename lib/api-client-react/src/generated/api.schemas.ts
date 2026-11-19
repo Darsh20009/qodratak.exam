@@ -2321,9 +2321,21 @@ export interface DoctorPortalQuizSummary {
   attemptedAt: string;
 }
 
+export interface DoctorPortalQuizHistoryEntry {
+  /** @minLength 1 */
+  attemptId: string;
+  lessonId: string;
+  /** @minimum 0 */
+  score: number;
+  /** @minimum 1 */
+  total: number;
+  attemptedAt: string;
+}
+
 export interface DoctorPortalProgress {
   completedLessonIds: string[];
   quizResults: DoctorPortalQuizSummary[];
+  quizHistory: DoctorPortalQuizHistoryEntry[];
 }
 
 export interface DoctorPortalState {

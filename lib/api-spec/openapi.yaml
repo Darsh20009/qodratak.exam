@@ -3010,7 +3010,7 @@ components:
     DoctorPortalProgress:
       type: object
       additionalProperties: false
-      required: [completedLessonIds, quizResults]
+      required: [completedLessonIds, quizResults, quizHistory]
       properties:
         completedLessonIds:
           type: array
@@ -3018,6 +3018,19 @@ components:
         quizResults:
           type: array
           items: { $ref: "#/components/schemas/DoctorPortalQuizSummary" }
+        quizHistory:
+          type: array
+          items: { $ref: "#/components/schemas/DoctorPortalQuizHistoryEntry" }
+    DoctorPortalQuizHistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [attemptId, lessonId, score, total, attemptedAt]
+      properties:
+        attemptId: { type: string, minLength: 1 }
+        lessonId: { type: string }
+        score: { type: number, minimum: 0 }
+        total: { type: number, minimum: 1 }
+        attemptedAt: { type: string, format: date-time }
     DoctorPortalState:
       type: object
       additionalProperties: false

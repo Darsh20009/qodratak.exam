@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useUser } from "@/hooks/use-user";
 import { useUpdateGuardian, useChangePassword } from "@/hooks/use-student";
-import { useStudentDashboard } from "@/hooks/use-student";
+import { useSubscription } from "@/hooks/useSubscription";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -20,7 +20,12 @@ export default function AccountPage() {
   const { user, logout } = useUser();
   const updateGuardian = useUpdateGuardian();
   const changePassword = useChangePassword();
-  const { data: dashboard } = useStudentDashboard();
+  const {
+    subscription: accountSubscription,
+    isLoading: subscriptionLoading,
+    error: subscriptionError,
+    refetchSubscription,
+  } = useSubscription();
   const { toast } = useToast();
   const { data: accountReferences } = useQuery<{
     guardianPhone: string | null;
@@ -47,6 +52,34 @@ export default function AccountPage() {
   const [subscriptionDialogOpen, setSubscriptionDialogOpen] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState((user as any)?.profilePicture || (user as any)?.avatarUrl || "");
+  const accountSubscriptionState = accountSubscription?.isTrialActive
+    ? "trial"
+    : accountSubscription?.hasActiveSubscription
+      ? "active"
+      : accountSubscription?.isExpired
+        ? "expired"
+        : "free";
+  const accountSubscriptionLabel =
+    subscriptionError
+      ? "تعذر تحميل الاشتراك"
+      : subscriptionLoading || !accountSubscription
+      ? "جارٍ تحميل الاشتراك"
+      : accountSubscriptionState === "active"
+      ? "نشط"
+      : accountSubscriptionState === "trial"
+        ? "تجربة مجانية"
+        : accountSubscriptionState === "expired"
+          ? "انتهت التجربة"
+          : "مجاني";
+  const subscriptionEndDate = accountSubscription?.isTrialActive && accountSubscription.trialEndDate
+    ? new Date(accountSubscription.trialEndDate)
+    : accountSubscription?.subscriptionEndDate
+    ? new Date(accountSubscription.subscriptionEndDate)
+    : null;
+  const formattedSubscriptionEndDate =
+    subscriptionEndDate && Number.isFinite(subscriptionEndDate.getTime())
+      ? subscriptionEndDate.toLocaleDateString("ar-SA", { dateStyle: "medium" })
+      : null;
 
   useEffect(() => {
     if (!accountReferences) return;
@@ -182,12 +215,48 @@ export default function AccountPage() {
             <div className="rounded-xl bg-[#F7F8FA] dark:bg-slate-900 p-4 border border-border">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-bold text-muted-foreground">الخطة الحالية</span>
-                 <span className="text-sm font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
-                   {dashboard?.subscription.status === "active" ? "نشط" : dashboard?.subscription.status === "trial" ? "تجربة" : "مجاني"}
+                  <span className={`text-sm font-black px-2 py-0.5 rounded ${
+                    accountSubscriptionState === "trial"
+                      ? "text-emerald-700 bg-emerald-50"
+                      : accountSubscriptionState === "expired"
+                        ? "text-amber-700 bg-amber-50"
+                        : "text-emerald-700 bg-emerald-50"
+                  }`}>
+                    {accountSubscriptionLabel}
                  </span>
               </div>
-               <p className="text-xl font-black text-foreground">{dashboard?.subscription.type || user.subscription?.type || "الحساب المجاني"}</p>
-               {dashboard?.subscription.daysLeft ? <p className="mt-2 text-xs font-bold text-muted-foreground">متبقي {dashboard.subscription.daysLeft} يوم</p> : null}
+                <p className="text-xl font-black text-foreground">
+                  {subscriptionError
+                    ? "أعيدي المحاولة لتحميل الحالة"
+                    : subscriptionLoading || !accountSubscription
+                    ? "جارٍ تحميل التفاصيل"
+                    : accountSubscriptionState === "trial"
+                    ? "التجربة المجانية · 3 أيام"
+                    : accountSubscriptionState === "active"
+                      ? accountSubscription.subscriptionType
+                      : accountSubscriptionState === "expired"
+                        ? "انتهت التجربة المجانية"
+                        : "الحساب المجاني"}
+                </p>
+                {formattedSubscriptionEndDate && (accountSubscriptionState === "trial" || accountSubscriptionState === "active") && (
+                  <p className="mt-2 text-xs font-bold text-muted-foreground">
+                    {accountSubscriptionState === "trial" ? "تنتهي التجربة في" : "ينتهي الاشتراك في"} {formattedSubscriptionEndDate}
+                  </p>
+                )}
+                {accountSubscriptionState === "trial" && accountSubscription?.daysRemaining !== undefined && (
+                  <p className="mt-1 text-xs font-bold text-muted-foreground">
+                    متبقي {accountSubscription.daysRemaining} يوم
+                  </p>
+                )}
+                {subscriptionError && (
+                  <button
+                    type="button"
+                    onClick={() => refetchSubscription()}
+                    className="mt-3 text-xs font-bold text-primary underline underline-offset-4"
+                  >
+                    إعادة المحاولة
+                  </button>
+                )}
             </div>
             <Button onClick={() => setSubscriptionDialogOpen(true)} className="w-full mt-4 rounded-xl font-black bg-[#0D1B2A] text-white hover:bg-[#0D1B2A]/90">
               عرض اشتراكي والاشتراك بـ 39 ريال

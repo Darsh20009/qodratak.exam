@@ -87,6 +87,11 @@ const doctorPortalArabicUi: Record<keyof typeof doctorPortalEnglish.ui, string> 
   progressEyebrow: "متابعة تعلّمك",
   progressTitle: "تقدم دكتورة هنا",
   progressDescription: "ملخص محفوظ للدروس التي أنهيتِها ونتائج اختباراتك.",
+  resultsHistoryTitle: "سجل نتائج الاختبارات الطبية",
+  resultsHistoryDescription: "كل محاولة أُرسلت وحُفظت، من الأحدث إلى الأقدم.",
+  noSavedResults: "لم تُسجّل نتيجة طبية بعد. ستظهر المحاولات هنا بعد إرسال الاختبار.",
+  attemptLabel: "محاولة",
+  scoreLabel: "النتيجة",
   completed: "مكتملة",
   noResults: "لا توجد نتيجة بعد",
   courseBadge: "الطب البشري · مسار ست سنوات",
@@ -306,12 +311,16 @@ export default function DoctorPortalPage() {
     ? currentLesson.questions.filter((question) => answers[question.id] !== undefined).length
     : 0;
   const quizResults = portal?.progress.quizResults ?? [];
-  const averageQuizPercent = quizResults.length
+  const quizHistory = [...(portal?.progress.quizHistory ?? [])].sort(
+    (left, right) =>
+      new Date(right.attemptedAt).getTime() - new Date(left.attemptedAt).getTime(),
+  );
+  const averageQuizPercent = quizHistory.length
     ? Math.round(
-        quizResults.reduce(
+        quizHistory.reduce(
           (sum, result) => sum + (result.total ? (result.score / result.total) * 100 : 0),
           0,
-        ) / quizResults.length,
+        ) / quizHistory.length,
       )
     : null;
   const moduleTitle = (module: { id: string; title: string }) =>
@@ -324,6 +333,14 @@ export default function DoctorPortalPage() {
     language === "en" ? getEnglishLesson(lesson.id)?.sections ?? lesson.sections : lesson.sections;
   const questionTranslation = (lessonId: string, questionId: string) =>
     language === "en" ? getEnglishLesson(lessonId)?.questions[questionId] : undefined;
+  const formatAttemptDate = (attemptedAt: string) => {
+    const date = new Date(attemptedAt);
+    if (!Number.isFinite(date.getTime())) return attemptedAt;
+    return new Intl.DateTimeFormat(language === "en" ? "en-US" : "ar-SA", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(date);
+  };
 
   const navigateDoctorView = (view: DoctorView, lessonId?: string) => {
     const resolvedLessonId =
@@ -564,7 +581,7 @@ export default function DoctorPortalPage() {
                   </article>
                   <article className="rounded-2xl border border-border bg-card p-4">
                     <p className="text-xs font-bold text-muted-foreground">{copy.quizAttempts}</p>
-                    <p className="mt-2 text-2xl font-black text-foreground">{quizResults.length}</p>
+                    <p className="mt-2 text-2xl font-black text-foreground">{quizHistory.length}</p>
                   </article>
                   <article className="rounded-2xl border border-border bg-card p-4">
                     <p className="text-xs font-bold text-muted-foreground">{copy.averageScore}</p>
@@ -694,7 +711,7 @@ export default function DoctorPortalPage() {
                 </header>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">{copy.completedLessons}</p><p className="mt-2 text-2xl font-black text-foreground">{completedCount} / {totalLessons}</p></article>
-                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">{copy.quizAttempts}</p><p className="mt-2 text-2xl font-black text-foreground">{quizResults.length}</p></article>
+                  <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">{copy.quizAttempts}</p><p className="mt-2 text-2xl font-black text-foreground">{quizHistory.length}</p></article>
                   <article className="rounded-2xl border border-border bg-card p-4"><p className="text-xs font-bold text-muted-foreground">{copy.averageScore}</p><p className="mt-2 text-2xl font-black text-foreground">{averageQuizPercent === null ? copy.noResults : `${averageQuizPercent}%`}</p></article>
                 </div>
                 <div className="space-y-3">
@@ -714,6 +731,47 @@ export default function DoctorPortalPage() {
                     );
                   })}
                 </div>
+                <section
+                  className="space-y-3 rounded-[1.6rem] border border-border bg-card p-4 sm:p-5"
+                  data-testid="doctor-medical-results-history"
+                >
+                  <header>
+                    <h2 className="text-lg font-extrabold text-foreground">{copy.resultsHistoryTitle}</h2>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">{copy.resultsHistoryDescription}</p>
+                  </header>
+                  {quizHistory.length === 0 ? (
+                    <p className="rounded-xl bg-muted/60 p-4 text-sm leading-6 text-muted-foreground">
+                      {copy.noSavedResults}
+                    </p>
+                  ) : (
+                    <ol className="space-y-2">
+                      {quizHistory.map((attempt) => {
+                        const lesson = lessonIndex.find((item) => item.id === attempt.lessonId);
+                        const percent = attempt.total
+                          ? Math.round((attempt.score / attempt.total) * 100)
+                          : 0;
+                        return (
+                          <li
+                            key={attempt.attemptId}
+                            className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-background p-3 sm:flex-row sm:items-center"
+                          >
+                            <div className="min-w-0">
+                              <p className="break-words font-bold text-foreground">
+                                {lesson ? lessonTitle(lesson) : attempt.lessonId}
+                              </p>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {copy.attemptLabel} · {formatAttemptDate(attempt.attemptedAt)}
+                              </p>
+                            </div>
+                            <span className="shrink-0 text-sm font-black text-[hsl(var(--doctor-teal))]">
+                              {copy.scoreLabel}: {attempt.score} / {attempt.total} · {percent}%
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </section>
               </section>
             )}
 

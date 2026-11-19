@@ -7,10 +7,28 @@ export interface IDoctorPortalProgress {
     string,
     { score: number; total: number; attemptedAt: Date }
   >;
+  quizHistory: Array<{
+    attemptId: string;
+    lessonId: string;
+    score: number;
+    total: number;
+    attemptedAt: Date;
+  }>;
 }
 
 const quizSummarySchema = new Schema(
   {
+    score: { type: Number, required: true, min: 0 },
+    total: { type: Number, required: true, min: 1 },
+    attemptedAt: { type: Date, required: true },
+  },
+  { _id: false },
+);
+
+const quizHistoryEntrySchema = new Schema(
+  {
+    attemptId: { type: String, required: true },
+    lessonId: { type: String, required: true },
     score: { type: Number, required: true, min: 0 },
     total: { type: Number, required: true, min: 1 },
     attemptedAt: { type: Date, required: true },
@@ -27,6 +45,7 @@ const doctorPortalProgressSchema = new Schema<IDoctorPortalProgress>(
       of: quizSummarySchema,
       default: {},
     },
+    quizHistory: { type: [quizHistoryEntrySchema], default: [] },
   },
   { timestamps: true },
 );

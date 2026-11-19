@@ -3622,6 +3622,10 @@ function developmentDemoUsers() {
         let resolvedMongoUser = mongoUser;
         if (!resolvedMongoUser && !localUser && purpose === 'login' && isDoctorPortalPhone(verification.phone)) {
           const username = 'hana_private_portal';
+          const trialStartDate = new Date();
+          const trialEndDate = new Date(
+            trialStartDate.getTime() + TRIAL_CONFIG.TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000,
+          );
           resolvedMongoUser = await MongoUser.findOneAndUpdate(
             { username },
             {
@@ -3634,6 +3638,16 @@ function developmentDemoUsers() {
                 role: 'student',
                 isVerified: true,
                 isActive: true,
+                trialUsed: true,
+                trialStartDate,
+                trialEndDate,
+                subscription: {
+                  type: 'free_trial',
+                  status: 'active',
+                  startDate: trialStartDate.toISOString(),
+                  endDate: trialEndDate.toISOString(),
+                  trialDays: TRIAL_CONFIG.TRIAL_DURATION_DAYS,
+                },
               },
             },
             { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },

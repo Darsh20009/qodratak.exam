@@ -131,6 +131,10 @@ export const getDoctorPortalResponseProgressQuizResultsItemScoreMin = 0;
 
 
 
+export const getDoctorPortalResponseProgressQuizHistoryItemScoreMin = 0;
+
+
+
 
 export const GetDoctorPortalResponse = zod.object({
   "displayName": zod.string(),
@@ -170,6 +174,13 @@ export const GetDoctorPortalResponse = zod.object({
   "score": zod.number().min(getDoctorPortalResponseProgressQuizResultsItemScoreMin),
   "total": zod.number().min(1),
   "attemptedAt": zod.string()
+})),
+  "quizHistory": zod.array(zod.object({
+  "attemptId": zod.string().min(1),
+  "lessonId": zod.string(),
+  "score": zod.number().min(getDoctorPortalResponseProgressQuizHistoryItemScoreMin),
+  "total": zod.number().min(1),
+  "attemptedAt": zod.coerce.date()
 }))
 })
 })
@@ -187,6 +198,10 @@ export const updateDoctorPortalLessonProgressResponseQuizResultsItemScoreMin = 0
 
 
 
+export const updateDoctorPortalLessonProgressResponseQuizHistoryItemScoreMin = 0;
+
+
+
 
 export const UpdateDoctorPortalLessonProgressResponse = zod.object({
   "completedLessonIds": zod.array(zod.string()),
@@ -195,6 +210,13 @@ export const UpdateDoctorPortalLessonProgressResponse = zod.object({
   "score": zod.number().min(updateDoctorPortalLessonProgressResponseQuizResultsItemScoreMin),
   "total": zod.number().min(1),
   "attemptedAt": zod.string()
+})),
+  "quizHistory": zod.array(zod.object({
+  "attemptId": zod.string().min(1),
+  "lessonId": zod.string(),
+  "score": zod.number().min(updateDoctorPortalLessonProgressResponseQuizHistoryItemScoreMin),
+  "total": zod.number().min(1),
+  "attemptedAt": zod.coerce.date()
 }))
 })
 
@@ -230,6 +252,10 @@ export const submitDoctorPortalQuizResponseProgressQuizResultsItemScoreMin = 0;
 
 
 
+export const submitDoctorPortalQuizResponseProgressQuizHistoryItemScoreMin = 0;
+
+
+
 
 export const SubmitDoctorPortalQuizResponse = zod.object({
   "lessonId": zod.string(),
@@ -249,6 +275,13 @@ export const SubmitDoctorPortalQuizResponse = zod.object({
   "score": zod.number().min(submitDoctorPortalQuizResponseProgressQuizResultsItemScoreMin),
   "total": zod.number().min(1),
   "attemptedAt": zod.string()
+})),
+  "quizHistory": zod.array(zod.object({
+  "attemptId": zod.string().min(1),
+  "lessonId": zod.string(),
+  "score": zod.number().min(submitDoctorPortalQuizResponseProgressQuizHistoryItemScoreMin),
+  "total": zod.number().min(1),
+  "attemptedAt": zod.coerce.date()
 }))
 })
 })

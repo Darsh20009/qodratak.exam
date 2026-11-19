@@ -5,9 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DoctorPortalQuizHistoryEntry } from './doctorPortalQuizHistoryEntry';
 import type { DoctorPortalQuizSummary } from './doctorPortalQuizSummary';
 
 export interface DoctorPortalProgress {
   completedLessonIds: string[];
   quizResults: DoctorPortalQuizSummary[];
+  quizHistory: DoctorPortalQuizHistoryEntry[];
 }
