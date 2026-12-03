@@ -21,7 +21,19 @@ const result: PaperExamResult = {
   timeTaken: 900,
   timedOut: false,
   questionDetails: [],
-  incorrectQuestions: [],
+  incorrectQuestions: [{
+    questionIndex: 0,
+    userAnswer: 0,
+    correctAnswer: 1,
+    question: {
+      id: 1,
+      category: "verbal",
+      text: "نص السؤال",
+      options: ["أ", "ب"],
+      correctOptionIndex: 1,
+      explanation: "شرح محفوظ",
+    },
+  }],
 };
 
 const input: PaperExamHistoryInput = {
@@ -74,6 +86,7 @@ test("paper exam history maps only server result data into the established resul
   assert.equal(record.isOfficial, false);
   assert.equal(record.completedAt, input.submittedAt);
   assert.equal(record.testId, `paper-exam:${input.attemptId}`);
+  assert.deepEqual(record.incorrectQuestions, input.result.incorrectQuestions);
 });
 
 test("stable result IDs make retry submissions idempotent and increment totals only once", async () => {

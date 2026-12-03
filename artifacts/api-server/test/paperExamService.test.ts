@@ -188,6 +188,40 @@ test("fixed paper models preserve order and count legacy trial-labeled questions
   assert.equal(submitted.result.questionDetails[1].correctAnswer, 2);
   assert.equal(submitted.result.questionDetails[1].status, "skipped");
   assert.equal(submitted.result.questionDetails[1].isTrial, false);
+  assert.equal(submitted.result.incorrectQuestions.length, 5);
+  assert.equal(submitted.result.incorrectQuestions[1].userAnswer, null);
+  assert.equal(submitted.result.incorrectQuestions[1].question.correctOptionIndex, 2);
+  assert.equal(submitted.result.incorrectQuestions[1].question.explanation, "شرح داخلي");
+});
+
+test("submitted paper exam returns wrong question, selected answer, key and explanation only after grading", async () => {
+  const service = new PaperExamService(new FakePaperExamRepository());
+  const now = new Date("2026-10-26T10:00:00.000Z");
+  const state = await service.create({
+    ownerUserId: "student-a",
+    config: validatePaperExamConfig(baseInput),
+    candidatesByBucket: candidatesForMixedConfig(),
+    now,
+    random: () => 0,
+  });
+  assert.equal(state.result, undefined);
+  assert.ok(!JSON.stringify(state).includes("شرح داخلي"));
+
+  await service.saveAnswers({
+    id: state.exam.id,
+    ownerUserId: "student-a",
+    answers: { "1": 0 },
+    reviewQuestionNumbers: [],
+    now: new Date(now.getTime() + 1000),
+  });
+  const submitted = await service.submit(state.exam.id, "student-a", new Date(now.getTime() + 2000));
+  const mistake = submitted.result.incorrectQuestions[0];
+  assert.equal(mistake.questionIndex, 0);
+  assert.equal(mistake.userAnswer, 0);
+  assert.equal(mistake.correctAnswer, 1);
+  assert.equal(mistake.question.options[mistake.userAnswer!], "أ");
+  assert.equal(mistake.question.options[mistake.correctAnswer], "ب");
+  assert.equal(mistake.question.explanation, "شرح داخلي");
 });
 
 test("saved answers and review marks restore; malformed, unknown, and out-of-range answers are rejected", async () => {

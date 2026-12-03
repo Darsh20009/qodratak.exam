@@ -6,6 +6,7 @@ import { Trophy, TrendingUp, Target, RotateCcw, Download, FileText, AlertCircle,
 import { useToast } from '@/hooks/use-toast';
 import { Link } from 'wouter';
 import { createPaperModelPrintHtml } from '@/pages/paper-model-print';
+import { resolveFoundationAssetUrl } from '@/lib/foundationVideoUrl';
 
 interface Question {
   id: number;
@@ -1000,6 +1001,86 @@ export default function ResultsStep({ exam, result, questions, onRestart }: Resu
               </CardContent>
             </Card>
           </div>
+
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="text-xl">الأسئلة الخاطئة والمتروكة</CardTitle>
+              <CardDescription>
+                راجع إجابتك والإجابة الصحيحة والشرح المتاح بعد تسليم الاختبار.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {result.incorrectQuestions?.length ? result.incorrectQuestions.map((mistake) => {
+                const questionNumber = mistake.questionIndex + 1;
+                const imageUrls = [...new Set([
+                  mistake.question.imageUrl,
+                  ...(mistake.question.imageUrls || []),
+                ].filter((url): url is string => Boolean(url?.trim())))];
+                return (
+                  <article
+                    key={`${questionNumber}-${mistake.question.id}`}
+                    className="space-y-3 rounded-xl border border-border p-4"
+                    data-testid={`paper-exam-mistake-${questionNumber}`}
+                  >
+                    <h4 className="font-bold text-foreground">
+                      السؤال {questionNumber}
+                      <span className="mr-2 text-sm font-medium text-muted-foreground">
+                        · {mistake.userAnswer === null ? 'متروك' : 'إجابة خاطئة'}
+                      </span>
+                    </h4>
+                    {mistake.question.text && (
+                      <p className="whitespace-pre-wrap leading-7 text-foreground">{mistake.question.text}</p>
+                    )}
+                    {imageUrls.map((url) => (
+                      <img
+                        key={url}
+                        src={resolveFoundationAssetUrl(url)}
+                        alt={`صورة السؤال ${questionNumber}`}
+                        className="max-h-80 max-w-full rounded-lg bg-white object-contain"
+                      />
+                    ))}
+                    <ul className="space-y-2">
+                      {mistake.question.options.map((option, optionIndex) => {
+                        const isCorrect = optionIndex === mistake.correctAnswer;
+                        const isSelected = optionIndex === mistake.userAnswer;
+                        return (
+                          <li
+                            key={`${questionNumber}-option-${optionIndex}`}
+                            className={`rounded-lg border px-3 py-2 text-sm ${
+                              isCorrect
+                                ? 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100'
+                                : isSelected
+                                  ? 'border-destructive bg-destructive/10 text-destructive'
+                                  : 'border-border text-foreground'
+                            }`}
+                          >
+                            <span className="font-bold">{['أ', 'ب', 'ج', 'د', 'هـ'][optionIndex] || optionIndex + 1}.</span>
+                            <span className="mr-2">{option}</span>
+                            {isCorrect && <span className="mr-2 font-bold">الإجابة الصحيحة</span>}
+                            {isSelected && <span className="mr-2 font-bold">إجابتك</span>}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {mistake.question.explanation?.trim() ? (
+                      <section className="rounded-lg bg-muted p-3">
+                        <h5 className="font-bold">الشرح</h5>
+                        <p className="mt-1 whitespace-pre-wrap text-sm leading-7">{mistake.question.explanation}</p>
+                      </section>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">لا يتوفر شرح محفوظ لهذا السؤال.</p>
+                    )}
+                  </article>
+                );
+              }) : result.wrongAnswers + result.skippedQuestions > 0 ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                  تعذر تحميل تفاصيل الأخطاء لهذه المحاولة. أعد تحميل صفحة النتائج لاحقًا.
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">أجبت عن جميع الأسئلة بشكل صحيح.</p>
+              )}
+            </CardContent>
+          </Card>
 
           {/* عرض تفاصيل جميع الأسئلة */}
           {result.questionDetails && result.questionDetails.length > 0 && (

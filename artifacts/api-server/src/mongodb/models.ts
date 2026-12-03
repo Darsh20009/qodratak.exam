@@ -517,6 +517,7 @@ export interface ITestResult extends Document {
   pointsEarned: number;
   isOfficial: boolean;
   questionDetails?: any[];
+  incorrectQuestions?: any[];
   weakAreas?: string[];
   strongAreas?: string[];
   completedAt: Date;
@@ -570,6 +571,7 @@ const testResultSchema = new Schema<ITestResult>({
   pointsEarned: { type: Number, default: 0 },
   isOfficial: { type: Boolean, default: false },
   questionDetails: { type: [Schema.Types.Mixed], default: [] },
+  incorrectQuestions: { type: [Schema.Types.Mixed], default: [] },
   weakAreas: { type: [String], default: [] },
   strongAreas: { type: [String], default: [] },
   completedAt: { type: Date, default: Date.now },

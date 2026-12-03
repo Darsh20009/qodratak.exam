@@ -38,6 +38,7 @@ export interface PaperExamHistoryRecord {
   pointsEarned: number;
   isOfficial: false;
   questionDetails: PaperExamResult["questionDetails"];
+  incorrectQuestions: PaperExamResult["incorrectQuestions"];
   completedAt: Date;
 }
 
@@ -77,6 +78,7 @@ export function buildPaperExamHistoryRecord(input: PaperExamHistoryInput): Paper
     pointsEarned: 0,
     isOfficial: false,
     questionDetails: input.result.questionDetails,
+    incorrectQuestions: input.result.incorrectQuestions,
     completedAt: input.submittedAt,
   };
 }

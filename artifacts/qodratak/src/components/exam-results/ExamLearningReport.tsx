@@ -18,7 +18,7 @@ const minutes = (seconds: number) => seconds > 0
 
 export function ReportDetails({ report }: { report: ExamReportRecord }) {
   const cache = useQueryClient();
-  const [filter, setFilter] = useState<'all' | 'wrong' | 'slow'>('all');
+  const [filter, setFilter] = useState<'all' | 'wrong' | 'slow'>('wrong');
   const [practice, setPractice] = useState(false);
   const [explanationNotice, setExplanationNotice] = useState('');
   const [reporting, setReporting] = useState<ExamReportRecord['questions'][number] | null>(null);

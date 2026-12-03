@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { AlertCircle, ArrowRight, CheckCircle2, Clock3, FileText, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { resolveFoundationAssetUrl } from "@/lib/foundationVideoUrl";
 
 type PaperExamResult = {
   _id: string;
@@ -24,6 +25,21 @@ type PaperExamResult = {
     status?: "correct" | "wrong" | "skipped" | "trial";
     userAnswer?: number | null;
     correctAnswer?: number;
+  }>;
+  incorrectQuestions?: Array<{
+    questionIndex: number;
+    userAnswer: number | null;
+    correctAnswer: number;
+    question: {
+      id: number;
+      category: string;
+      text: string;
+      options: string[];
+      correctOptionIndex: number;
+      explanation?: string;
+      imageUrl?: string;
+      imageUrls?: string[];
+    };
   }>;
 };
 
@@ -177,6 +193,64 @@ export default function PaperExamResultsPage() {
                       </div>
                     </details>
                   )}
+
+                  {result.incorrectQuestions?.length ? (
+                    <details className="rounded-xl border border-border" data-testid={`paper-exam-review-${result._id}`}>
+                      <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-foreground">
+                        مراجعة الأخطاء والإجابات الصحيحة ({result.incorrectQuestions.length})
+                      </summary>
+                      <div className="space-y-4 border-t border-border p-4">
+                        {result.incorrectQuestions.map((mistake) => {
+                          const questionNumber = mistake.questionIndex + 1;
+                          const imageUrls = [...new Set([
+                            mistake.question.imageUrl,
+                            ...(mistake.question.imageUrls || []),
+                          ].filter((url): url is string => Boolean(url?.trim())))];
+                          return (
+                            <article key={`${questionNumber}-${mistake.question.id}`} className="space-y-3 rounded-xl border border-border p-4">
+                              <h3 className="font-bold text-foreground">
+                                السؤال {questionNumber}
+                                <span className="mr-2 text-sm font-medium text-muted-foreground">
+                                  · {mistake.userAnswer === null ? "متروك" : "إجابة خاطئة"}
+                                </span>
+                              </h3>
+                              {mistake.question.text && <p className="whitespace-pre-wrap leading-7">{mistake.question.text}</p>}
+                              {imageUrls.map((url) => (
+                                <img key={url} src={resolveFoundationAssetUrl(url)} alt={`صورة السؤال ${questionNumber}`} className="max-h-80 max-w-full rounded-lg bg-white object-contain" />
+                              ))}
+                              <ul className="space-y-2">
+                                {mistake.question.options.map((option, optionIndex) => {
+                                  const isCorrect = optionIndex === mistake.correctAnswer;
+                                  const isSelected = optionIndex === mistake.userAnswer;
+                                  return (
+                                    <li key={`${questionNumber}-option-${optionIndex}`} className={`rounded-lg border px-3 py-2 text-sm ${
+                                      isCorrect
+                                        ? "border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100"
+                                        : isSelected
+                                          ? "border-destructive bg-destructive/10 text-destructive"
+                                          : "border-border text-foreground"
+                                    }`}>
+                                      <span className="font-bold">{answerLetters[optionIndex] ?? optionIndex + 1}.</span>
+                                      <span className="mr-2">{option}</span>
+                                      {isCorrect && <span className="mr-2 font-bold">الإجابة الصحيحة</span>}
+                                      {isSelected && <span className="mr-2 font-bold">إجابتك</span>}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                              {mistake.question.explanation?.trim()
+                                ? <section className="rounded-lg bg-muted p-3"><h4 className="font-bold">الشرح</h4><p className="mt-1 whitespace-pre-wrap text-sm leading-7">{mistake.question.explanation}</p></section>
+                                : <p className="text-sm text-muted-foreground">لا يتوفر شرح محفوظ لهذا السؤال.</p>}
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </details>
+                  ) : result.wrongAnswers || result.skippedQuestions ? (
+                    <p className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+                      لا تتوفر نصوص الأسئلة لهذه النتيجة القديمة. يمكنك مراجعة حالة كل سؤال وإجابتك ومفتاح التصحيح في «عرض تصحيح الأسئلة» أعلاه.
+                    </p>
+                  ) : null}
 
                   <Button asChild variant="ghost" size="sm" className="px-0 text-primary">
                     <Link href="/records"><ArrowRight className="ml-2 h-4 w-4" />سجل النتائج الكامل</Link>
