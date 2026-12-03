@@ -146,7 +146,7 @@ export function RoleBasedLayout({ children, role, user, onLogout }: RoleBasedLay
 
   return (
     <SidebarProvider style={sidebarStyle}>
-      <div className={`qodratak-page-surface flex h-screen w-full ${isInstitutionAdmin ? 'qodratak-institution-surface' : ''}`} dir={isInstitutionAdmin ? 'rtl' : undefined}>
+      <div className={`qodratak-page-surface flex min-h-[100dvh] w-full ${isInstitutionAdmin ? 'qodratak-institution-surface' : ''}`} dir={isInstitutionAdmin ? 'rtl' : undefined}>
         <Sidebar
           side={isInstitutionAdmin ? 'right' : 'left'}
           dir={isInstitutionAdmin ? 'rtl' : undefined}
@@ -210,11 +210,11 @@ export function RoleBasedLayout({ children, role, user, onLogout }: RoleBasedLay
           </SidebarFooter>
         </Sidebar>
         
-        <div className="flex flex-col flex-1 overflow-hidden">
-          <header className="flex items-center justify-between gap-2 p-3 border-b h-14">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 p-3 backdrop-blur">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
           </header>
-          <main className="flex-1 overflow-auto p-4">
+          <main className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
             {children}
           </main>
         </div>

@@ -1958,7 +1958,7 @@ const QiyasExamPage: React.FC<{ customConfiguration?: CustomExamConfiguration }>
 
     if (incorrectOrUnansweredQuestionsData.length === 0) {
         toast({
-            title: "ممتاز! 🎉",
+            title: "ممتاز!",
             description: `أجبت على جميع الأسئلة بشكل صحيح! لا توجد أسئلة خاطئة أو غير مجاب عليها للمراجعة. أداؤك كان مثالياً!`,
             duration: 6000,
             className: "bg-green-50 dark:bg-green-900/30 border-green-200 dark:border-green-700"
@@ -2246,7 +2246,7 @@ const generateChallengeFile = ({ isTimed, questions: incorrectOrUnansweredQuesti
 <body>
     <!-- Dark Mode Toggle Button -->
     <button class="theme-toggle" onclick="toggleDarkMode()" title="تبديل الوضع الليلي">
-        🌙
+        ليل
     </button>
 
     <script>
@@ -2259,10 +2259,10 @@ const generateChallengeFile = ({ isTimed, questions: incorrectOrUnansweredQuesti
 
             // Update button icon
             if (body.classList.contains('dark-mode')) {
-                toggle.innerHTML = '☀️';
+                toggle.textContent = 'نهار';
                 localStorage.setItem('darkMode', 'enabled');
             } else {
-                toggle.innerHTML = '🌙';
+                toggle.textContent = 'ليل';
                 localStorage.setItem('darkMode', 'disabled');
             }
         }
@@ -2274,9 +2274,9 @@ const generateChallengeFile = ({ isTimed, questions: incorrectOrUnansweredQuesti
 
             if (darkMode === 'enabled' || (darkMode === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                 document.body.classList.add('dark-mode');
-                toggle.innerHTML = '☀️';
+                toggle.textContent = 'نهار';
             } else {
-                toggle.innerHTML = '🌙';
+                toggle.textContent = 'ليل';
             }
         });
     </script>
@@ -2563,7 +2563,7 @@ const generateChallengeFile = ({ isTimed, questions: incorrectOrUnansweredQuesti
 <body>
     <div class="container">
         <div class="header">
-            <h1>🎯 تحدي الأخطاء والأسئلة غير المجابة</h1>
+            <h1>تحدي الأخطاء والأسئلة غير المجابة</h1>
             <p>هذه فرصتك لمراجعة وتصحيح الأسئلة التي أخطأت بها أو لم تجب عليها. ركز جيداً!</p>
         </div>
         <div id="timer-container" class="hidden">
@@ -2693,7 +2693,7 @@ const generateChallengeFile = ({ isTimed, questions: incorrectOrUnansweredQuesti
                         <div class="toggleable-original-details" style="display: \${showOriginalDetails ? 'block' : 'none'};">
                             <p class="detail">الإجابة الصحيحة الأصلية: <span class="correct-highlight">"\${questionData.options[questionData.correctOptionIndex]}"</span></p>
                             <p class="detail">القسم الأصلي: <strong>\${questionData.sectionName}</strong></p>
-                            <p class="detail">\${questionData.isNonScored ? '<span style="color: #0984e3; font-weight: bold;">📝 سؤال تجريبي (غير محسوب في النتيجة)</span>' : '<span style="color: var(--success-color); font-weight: bold;">✓ سؤال محسوب في النتيجة</span>'}</p>
+                            <p class="detail">\${questionData.isNonScored ? '<span style="color: #0984e3; font-weight: bold;">سؤال تجريبي (غير محسوب في النتيجة)</span>' : '<span style="color: var(--success-color); font-weight: bold;">✓ سؤال محسوب في النتيجة</span>'}</p>
                         </div>
                     </div>
                     <ul class="options-list" id="options-\${questionData.id}">
@@ -2740,7 +2740,7 @@ const generateChallengeFile = ({ isTimed, questions: incorrectOrUnansweredQuesti
             let feedbackHtml = '';
             if (selectedOptOriginalIndex !== undefined) {
                 if (isCorrectThisTime) {
-                    feedbackHtml = \`🎉 ممتاز! إجابة صحيحة هذه المرة.\`;
+                    feedbackHtml = \`ممتاز! إجابة صحيحة هذه المرة.\`;
                     feedbackDiv.className = 'feedback-area correct';
                 } else {
                     feedbackHtml = \`❌ للأسف، إجابة خاطئة. الإجابة الصحيحة كانت: <strong class="correct-highlight">"\${qData.options[qData.correctOptionIndex]}"</strong>.\`;
@@ -2800,16 +2800,16 @@ const generateChallengeFile = ({ isTimed, questions: incorrectOrUnansweredQuesti
             if (mappedQuestionsForRetake.length === 0) {
                  feedbackMsg.textContent = "لا توجد أسئلة في هذا التحدي.";
             } else if (score === mappedQuestionsForRetake.length) {
-                feedbackMsg.textContent = "🎉 مذهل! لقد أتقنت جميع الأسئلة التي واجهتك في هذا التحدي. استمر على هذا المنوال!";
+                feedbackMsg.textContent = "مذهل! لقد أتقنت جميع الأسئلة التي واجهتك في هذا التحدي. استمر على هذا المنوال!";
                 feedbackMsg.style.color = "var(--success-color)";
             } else if (score >= mappedQuestionsForRetake.length * 0.7) {
-                feedbackMsg.textContent = "👍 رائع! لقد تحسنت بشكل كبير. القليل من المراجعة وستصل للكمال.";
+                feedbackMsg.textContent = "رائع! لقد تحسنت بشكل كبير. القليل من المراجعة وستصل للإتقان.";
                 feedbackMsg.style.color = "#54a0ff";
             } else if (score >= mappedQuestionsForRetake.length * 0.4) {
-                feedbackMsg.textContent = "💡 جيد! لقد قطعت شوطاً. ركز على مراجعة الأخطاء لفهم أعمق.";
+                feedbackMsg.textContent = "جيد! لقد قطعت شوطاً. ركز على مراجعة الأخطاء لفهم أعمق.";
                  feedbackMsg.style.color = "#f39c12";
             } else {
-                feedbackMsg.textContent = "💪 لا تستسلم! كل محاولة هي خطوة نحو الإتقان. راجع الشروحات بعناية وحاول مجدداً.";
+                feedbackMsg.textContent = "لا تستسلم! كل محاولة هي خطوة نحو الإتقان. راجع الشروحات بعناية وحاول مجدداً.";
                 feedbackMsg.style.color = "var(--danger-color)";
             }
             resultArea.style.display = 'block';
@@ -2849,7 +2849,7 @@ const generateChallengeFile = ({ isTimed, questions: incorrectOrUnansweredQuesti
                 startTimer();
                 loadRetakeQuestion(0);
             } else {
-                document.getElementById('question-area').innerHTML = '<p class="no-questions">🎉 رائع! لم تكن لديك أي أسئلة خاطئة أو غير مجاب عليها لمراجعتها في هذا الاختبار. أداؤك كان مثالياً!</p>';
+                document.getElementById('question-area').innerHTML = '<p class="no-questions">رائع! لم تكن لديك أي أسئلة خاطئة أو غير مجاب عليها لمراجعتها في هذا الاختبار. أداؤك كان مثالياً!</p>';
                 document.getElementById('navigation-buttons').style.display = 'none';
                 document.getElementById('progress-bar-container').style.display = 'none';
                 document.querySelector('.controls').style.display = 'none';

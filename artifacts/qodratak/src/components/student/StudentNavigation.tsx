@@ -187,7 +187,7 @@ export function StudentNavigation({ hidden = false }: { hidden?: boolean }) {
 
   return <>
     <aside dir="rtl" aria-label="تنقل الطالب" data-testid="student-desktop-navigation"
-      className="hidden min-h-screen w-64 shrink-0 border-l border-border bg-card px-4 py-5 md:sticky md:top-0 md:flex md:flex-col">
+      className="hidden min-h-[100dvh] w-64 shrink-0 border-l border-border bg-card px-4 py-5 md:sticky md:top-0 md:flex md:flex-col">
       <Link href="/" aria-label="قدراتك" className="mb-7 flex items-center gap-3 px-2">
         <span className="relative block h-9 w-9 shrink-0">
           <img src="/qodratak-icon-light.png" alt="" className="h-full w-full object-contain dark:hidden" />
@@ -200,7 +200,7 @@ export function StudentNavigation({ hidden = false }: { hidden?: boolean }) {
     </aside>
     <div dir="rtl" className="md:hidden">
       <header
-        className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur"
+          className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur"
         style={{
           height: "calc(3.5rem + env(safe-area-inset-top, 0px))",
           paddingTop: "env(safe-area-inset-top, 0px)",

@@ -23,14 +23,14 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
 
   return (
     <StudentExamChromeContext.Provider value={examChrome}>
-      <div className="flex min-h-[100dvh] flex-col md:flex-row" dir="rtl">
+      <div className="qodratak-student-shell flex min-h-[100dvh] flex-col md:flex-row" dir="rtl">
         <StudentNavigation hidden={isExamLayoutActive || user?.role !== "student"} />
         <div className="flex min-w-0 flex-1 flex-col">
           {!isExamLayoutActive && user?.role === "student" && (
             <header
               dir="rtl"
               data-testid="student-desktop-header"
-              className="hidden h-14 shrink-0 items-center justify-end border-b border-border bg-background/95 px-6 backdrop-blur md:flex"
+              className="hidden h-14 shrink-0 items-center justify-end border-b border-border bg-card/90 px-6 backdrop-blur md:flex"
             >
               <div className="flex items-center gap-2">
                 <StudentQuestionContributionButton className="h-10" />
@@ -38,7 +38,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
               </div>
             </header>
           )}
-          <div className={`min-h-0 min-w-0 flex-1 ${isExamLayoutActive ? "" : "qodratak-page-surface"}`}>{children}</div>
+          <div className={`min-h-0 min-w-0 flex-1 ${isExamLayoutActive ? "" : "qodratak-page-surface qodratak-student-content"}`}>{children}</div>
         </div>
       </div>
     </StudentExamChromeContext.Provider>

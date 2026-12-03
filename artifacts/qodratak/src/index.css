@@ -25,8 +25,8 @@
 
   --qudratak-primary: 211 54% 11%;
   --qudratak-secondary: 214 30% 17%;
-  --qudratak-success: 160 35% 38%;
-  --qudratak-warning: 60 90% 71%;
+  --qudratak-success: 151 48% 35%;
+  --qudratak-warning: 38 88% 46%;
   --qudratak-danger: 0 65% 50%;
   
   /* الوضع النهاري — هادئ وواضح */
@@ -72,6 +72,7 @@
 .dark {
   color-scheme: dark;
   --exam-ink: #FF8A70;
+  --qudratak-warning: 38 92% 64%;
   --background: 211 54% 7%;
   --foreground: 0 0% 95%;
   --muted: 214 30% 17%;
@@ -419,24 +420,24 @@
    surfaces, while the approved overview has its own light palette. Keep the
    bridge scoped to admin pages so the student experience is unaffected. */
 .qodratak-admin-surface {
-  --admin-surface: #f2f5f0;
-  --admin-panel: #fbfcf8;
-  --admin-panel-muted: #f7faf6;
-  --admin-border: #dfe4df;
-  --admin-text: #173834;
-  --admin-muted: #75807a;
-  --admin-navigation: #ffffff;
+  --admin-surface: #f2f5f7;
+  --admin-panel: #fbfcfd;
+  --admin-panel-muted: #f5f7f9;
+  --admin-border: #dce3e9;
+  --admin-text: #0d1b2a;
+  --admin-muted: #5f6e7f;
+  --admin-navigation: #f9fafb;
   background-color: var(--admin-surface) !important;
   color: var(--admin-text) !important;
 }
 
 .dark .qodratak-admin-surface {
   --admin-surface: #07111f;
-  --admin-panel: #0d1c2c;
-  --admin-panel-muted: #12283a;
+  --admin-panel: #0d1b2a;
+  --admin-panel-muted: #142436;
   --admin-border: rgba(255, 255, 255, 0.1);
-  --admin-text: #f3f7f4;
-  --admin-muted: #94a7a1;
+  --admin-text: #f3f6f8;
+  --admin-muted: #a2b0bd;
   --admin-navigation: #0a1726;
 }
 
@@ -523,13 +524,13 @@
 }
 
 .dark .admin-overview-premium {
-  background-color: #0d1817 !important;
-  color: #edf7f2 !important;
+  background-color: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
 }
 
 .dark .admin-overview-premium .admin-overview-card {
-  background-color: #162725 !important;
-  border-color: #2b4840 !important;
+  background-color: hsl(var(--card)) !important;
+  border-color: hsl(var(--border)) !important;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2) !important;
 }
 
@@ -537,7 +538,7 @@
 .dark .admin-overview-premium [class~="text-[#304942]"],
 .dark .admin-overview-premium [class~="text-[#3d554d]"],
 .dark .admin-overview-premium [class~="text-[#53645d]"] {
-  color: #edf7f2 !important;
+  color: #f3f6f8 !important;
 }
 
 .dark .admin-overview-premium [class~="text-[#617069]"],
@@ -549,7 +550,7 @@
 .dark .admin-overview-premium [class~="text-[#89948d]"],
 .dark .admin-overview-premium [class~="text-[#8c9991]"],
 .dark .admin-overview-premium [class~="text-[#95a098]"] {
-  color: #9fb4ab !important;
+  color: #a2b0bd !important;
 }
 
 .dark .admin-overview-premium [class~="bg-[#f7faf6]"],
@@ -558,13 +559,13 @@
 .dark .admin-overview-premium [class~="bg-[#f3f6f2]"],
 .dark .admin-overview-premium [class~="bg-[#edf1ec]"],
 .dark .admin-overview-premium [class~="bg-[#edf0eb]"] {
-  background-color: #1c302d !important;
+  background-color: #142436 !important;
 }
 
 .dark .admin-overview-premium [class~="border-[#dfe4df]"],
 .dark .admin-overview-premium [class~="border-[#e3e8e2]"],
 .dark .admin-overview-premium [class~="border-[#e8ece7]"] {
-  border-color: #2b4840 !important;
+  border-color: #26394b !important;
 }
 
 .dark .admin-overview-premium [class~="bg-[#fffaf0]"],
@@ -2413,13 +2414,13 @@ svg.lucide-sparkles-icon {
 
 /* Keep the admin and institution workspaces on the same calm Qudratak palette. */
 .qodratak-institution-surface {
-  --admin-surface: #f2f5f0;
-  --admin-panel: #fbfcf8;
-  --admin-panel-muted: #f7faf6;
-  --admin-border: #dfe4df;
-  --admin-text: #173834;
-  --admin-muted: #75807a;
-  --admin-navigation: #ffffff;
+  --admin-surface: #f2f5f7;
+  --admin-panel: #fbfcfd;
+  --admin-panel-muted: #f5f7f9;
+  --admin-border: #dce3e9;
+  --admin-text: #0d1b2a;
+  --admin-muted: #5f6e7f;
+  --admin-navigation: #f9fafb;
   --sidebar: 0 0% 100%;
   --sidebar-foreground: 211 54% 11%;
   --sidebar-accent: var(--brand-signal-hsl);
@@ -2430,11 +2431,11 @@ svg.lucide-sparkles-icon {
 
 .dark .qodratak-institution-surface {
   --admin-surface: #07111f;
-  --admin-panel: #0d1c2c;
-  --admin-panel-muted: #12283a;
+  --admin-panel: #0d1b2a;
+  --admin-panel-muted: #142436;
   --admin-border: rgba(255, 255, 255, 0.1);
-  --admin-text: #f3f7f4;
-  --admin-muted: #94a7a1;
+  --admin-text: #f3f6f8;
+  --admin-muted: #a2b0bd;
   --admin-navigation: #0a1726;
   --sidebar: 211 54% 11%;
   --sidebar-foreground: 0 0% 95%;
@@ -2519,4 +2520,28 @@ svg.lucide-sparkles-icon {
 
 .light .qodratak-admin-surface > aside [class~="text-[#d7ffa1]"] {
   color: var(--brand-signal) !important;
+}
+
+/* Shared workspace finish: both roles use the same navy/coral frame while
+   retaining their own hierarchy and the semantic green/amber/red statuses. */
+.qodratak-student-shell {
+  background: hsl(var(--background));
+}
+
+.qodratak-student-content {
+  min-height: calc(100dvh - 3.5rem);
+}
+
+.qodratak-student-shell a:focus-visible,
+.qodratak-student-shell button:focus-visible,
+.qodratak-admin-surface button:focus-visible,
+.admin-overview-premium button:focus-visible {
+  outline: 2px solid var(--brand-signal);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .qodratak-student-content {
+    min-height: calc(100dvh - 3.5rem - env(safe-area-inset-top, 0px));
+  }
 }

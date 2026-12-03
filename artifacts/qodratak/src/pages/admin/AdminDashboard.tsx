@@ -625,7 +625,7 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
   };
 
   return (
-    <div className="qodratak-admin-surface min-h-screen bg-[#07111F] text-slate-100 flex" dir="rtl">
+    <div className="qodratak-admin-surface min-h-[100dvh] bg-[#07111F] text-slate-100 flex" dir="rtl">
       {/* Mobile Overlay */}
       {isMobileSidebarOpen && (
         <div className="fixed inset-0 bg-black/60 z-30 lg:hidden" onClick={() => setIsMobileSidebarOpen(false)} />
@@ -1579,7 +1579,7 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                             <div className="flex items-center gap-2 flex-wrap mb-1">
                               <span className="text-white font-semibold text-sm">{ticket.subject}</span>
                               <span className={`text-xs px-2 py-0.5 rounded-full border ${statusColors[ticket.status] || ''}`}>{statusLabels[ticket.status] || ticket.status}</span>
-                              <span className={`text-xs font-medium ${priorityColors[ticket.priority] || ''}`}>{ticket.priority === 'urgent' ? '🔴 عاجل' : ticket.priority === 'high' ? '🟠 عالي' : ticket.priority === 'medium' ? '🟡 متوسط' : '⚪ منخفض'}</span>
+                              <span className={`text-xs font-medium ${priorityColors[ticket.priority] || ''}`}>{ticket.priority === 'urgent' ? 'عاجل' : ticket.priority === 'high' ? 'عالي' : ticket.priority === 'medium' ? 'متوسط' : 'منخفض'}</span>
                             </div>
                             <p className="text-slate-400 text-xs mb-1">{ticket.userName} • {ticket.userEmail}</p>
                             {ticket.userPhone && <p className="text-slate-300 text-xs mb-1">الجوال: <a dir="ltr" href={`tel:+${ticket.userPhone}`} className="underline">{ticket.userPhone}</a></p>}
@@ -1805,9 +1805,9 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                         onChange={e => setNotifForm(f => ({ ...f, target: e.target.value }))}
                         className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm"
                       >
-                        <option value="global">جميع الطلاب 🌍</option>
-                        <option value="premium">المشتركون فقط 👑</option>
-                        <option value="user">طالب محدد 🎯</option>
+                        <option value="global">جميع الطلاب</option>
+                        <option value="premium">المشتركون فقط</option>
+                        <option value="user">طالب محدد</option>
                       </select>
                     </div>
                     <div>
@@ -1817,12 +1817,12 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                         onChange={e => setNotifForm(f => ({ ...f, type: e.target.value }))}
                         className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm"
                       >
-                        <option value="info">معلومة 💡</option>
+                        <option value="info">معلومة</option>
                         <option value="success">نجاح ✅</option>
                         <option value="warning">تحذير ⚠️</option>
-                        <option value="achievement">إنجاز 🏆</option>
-                        <option value="exam">اختبار 📝</option>
-                        <option value="promo">عرض 🎁</option>
+                        <option value="achievement">إنجاز</option>
+                        <option value="exam">اختبار</option>
+                        <option value="promo">عرض</option>
                       </select>
                     </div>
                   </div>
@@ -1945,7 +1945,7 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                           });
                           if (res.ok) {
                             const result = await res.json();
-                            toast({ title: `📲 تم إرسال الإشعار الفوري لـ ${result.sent ?? 0} مستخدم` });
+                            toast({ title: `تم إرسال الإشعار الفوري لـ ${result.sent ?? 0} مستخدم` });
                           } else {
                             const err = await res.json().catch(() => ({}));
                             toast({ title: 'خطأ', description: err.error || 'فشل الإرسال الفوري', variant: 'destructive' });
@@ -1967,10 +1967,10 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                     <p className="text-slate-500 text-xs mb-2">قوالب سريعة:</p>
                     <div className="flex flex-wrap gap-2">
                       {[
-                        { label: '🎁 عرض خاص', title: 'عرض حصري لك!', body: 'استفد من خصم 50% على الاشتراك المميز اليوم فقط. لا تفوّت الفرصة!' },
-                        { label: '📝 تذكير اختبار', title: 'لا تنس اختبارك اليومي', body: 'حافظ على تقدمك! أكمل اختبارك اليومي وحقق نقاطاً جديدة.' },
-                        { label: '🏆 تحدي جديد', title: 'تحدٍّ جديد بانتظارك!', body: 'اختبر قدراتك مع التحدي الجديد وتنافس مع الآلاف من الطلاب.' },
-                        { label: '🔔 تحديث', title: 'تحديث جديد للمنصة', body: 'أضفنا ميزات جديدة رائعة! استكشف ما هو جديد في منصة قدراتك.' },
+                        { label: 'عرض خاص', title: 'عرض حصري لك!', body: 'استفد من خصم 50% على الاشتراك المميز اليوم فقط. لا تفوّت الفرصة!' },
+                        { label: 'تذكير اختبار', title: 'لا تنس اختبارك اليومي', body: 'حافظ على تقدمك! أكمل اختبارك اليومي وحقق نقاطاً جديدة.' },
+                        { label: 'تحدي جديد', title: 'تحدٍّ جديد بانتظارك!', body: 'اختبر قدراتك مع التحدي الجديد وتنافس مع الآلاف من الطلاب.' },
+                        { label: 'تحديث', title: 'تحديث جديد للمنصة', body: 'أضفنا ميزات جديدة رائعة! استكشف ما هو جديد في منصة قدراتك.' },
                       ].map(tpl => (
                         <button
                           key={tpl.label}
@@ -2015,7 +2015,7 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                           n.type === 'promo' ? 'bg-amber-500/20 text-amber-400' :
                           'bg-emerald-500/20 text-emerald-400'
                         }`}>
-                          {n.type === 'success' ? '✅' : n.type === 'warning' ? '⚠️' : n.type === 'achievement' ? '🏆' : n.type === 'exam' ? '📝' : n.type === 'promo' ? '🎁' : '💡'}
+                          {n.type === 'success' ? 'نجاح' : n.type === 'warning' ? 'تنبيه' : n.type === 'achievement' ? 'إنجاز' : n.type === 'exam' ? 'اختبار' : n.type === 'promo' ? 'عرض' : 'معلومة'}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-white text-sm font-medium truncate">{n.title}</p>
@@ -2023,7 +2023,7 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                           <div className="flex items-center gap-3 mt-1">
                             <span className="text-slate-600 text-xs">{new Date(n.createdAt).toLocaleString('ar-SA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                             <span className={`text-xs px-1.5 py-0.5 rounded ${n.target === 'global' ? 'bg-emerald-500/20 text-emerald-400' : n.target === 'premium' ? 'bg-amber-500/20 text-amber-400' : 'bg-blue-500/20 text-blue-400'}`}>
-                              {n.target === 'global' ? '🌍 الكل' : n.target === 'premium' ? '👑 مميز' : '🎯 شخصي'}
+                              {n.target === 'global' ? 'الكل' : n.target === 'premium' ? 'مميز' : 'شخصي'}
                             </span>
                           </div>
                         </div>
@@ -2057,9 +2057,9 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                   {([
                     { val: 'all', label: 'الكل' },
                     { val: 'pending', label: '⏳ قيد المراجعة' },
-                    { val: 'reviewed', label: '👁 تمت المراجعة' },
+                    { val: 'reviewed', label: 'تمت المراجعة' },
                     { val: 'fixed', label: '✅ تم التصحيح' },
-                    { val: 'dismissed', label: '🚫 مرفوض' },
+                    { val: 'dismissed', label: 'مرفوض' },
                   ] as const).map(f => (
                     <button key={f.val} onClick={() => setReportFilter(f.val)} className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${reportFilter === f.val ? 'bg-rose-600 border-rose-500 text-white' : 'border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800'}`}>
                       {f.label}
@@ -2432,12 +2432,12 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                 <>
                   <div className="grid grid-cols-3 gap-3">
                     {[
-                      { label: 'متوسط الدرجة', value: `${Number(selectedUserStats.avgScore ?? 0)}%`, color: 'text-yellow-400', bg: 'bg-yellow-500/10', icon: '🎯' },
-                      { label: 'لفظي', value: `${Number(selectedUserStats.avgVerbal ?? 0)}%`, color: 'text-green-400', bg: 'bg-green-500/10', icon: '📖' },
-                      { label: 'كمي', value: `${Number(selectedUserStats.avgQuant ?? 0)}%`, color: 'text-blue-400', bg: 'bg-blue-500/10', icon: '🔢' },
+                      { label: 'متوسط الدرجة', value: `${Number(selectedUserStats.avgScore ?? 0)}%`, color: 'text-yellow-400', bg: 'bg-yellow-500/10', icon: Trophy },
+                      { label: 'لفظي', value: `${Number(selectedUserStats.avgVerbal ?? 0)}%`, color: 'text-green-400', bg: 'bg-green-500/10', icon: BookOpen },
+                      { label: 'كمي', value: `${Number(selectedUserStats.avgQuant ?? 0)}%`, color: 'text-blue-400', bg: 'bg-blue-500/10', icon: BarChart3 },
                     ].map(s => (
                       <div key={s.label} className={`${s.bg} rounded-xl p-4 text-center border border-white/10`}>
-                        <div className="text-2xl mb-1">{s.icon}</div>
+                        <s.icon className="mx-auto mb-1 h-6 w-6" aria-hidden="true" />
                         <div className={`text-2xl font-black ${s.color}`}>{s.value}</div>
                         <div className="text-slate-400 text-xs">{s.label}</div>
                       </div>
@@ -2455,7 +2455,7 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                         {selectedUserStats.recentTests.map((t: any, i: number) => (
                           <div key={i} className="px-4 py-2.5 flex items-center justify-between text-sm">
                             <div className="flex items-center gap-2">
-                              <span className="text-slate-400 text-xs w-24 truncate">{t.examType === 'verbal' ? '📖 لفظي' : t.examType === 'quantitative' ? '🔢 كمي' : '📝 مختلط'}</span>
+                              <span className="text-slate-400 text-xs w-24 truncate">{t.examType === 'verbal' ? 'لفظي' : t.examType === 'quantitative' ? 'كمي' : 'مختلط'}</span>
                               <span className="text-slate-500 text-xs">{formatDate(t.createdAt)}</span>
                             </div>
                             <div className="flex items-center gap-3">
@@ -2562,9 +2562,9 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
               </div>
               <div className="flex gap-2 flex-wrap pt-1">
                 {([
-                  { val: 'reviewed', label: '👁 تمت المراجعة', cls: 'bg-blue-600 hover:bg-blue-700' },
+                  { val: 'reviewed', label: 'تمت المراجعة', cls: 'bg-blue-600 hover:bg-blue-700' },
                   { val: 'fixed', label: '✅ تم التصحيح', cls: 'bg-emerald-600 hover:bg-emerald-700' },
-                  { val: 'dismissed', label: '🚫 رفض البلاغ', cls: 'bg-slate-600 hover:bg-slate-700' },
+                  { val: 'dismissed', label: 'رفض البلاغ', cls: 'bg-slate-600 hover:bg-slate-700' },
                 ] as const).map(s => (
                   <Button key={s.val} className={`flex-1 ${s.cls} text-white text-sm`} disabled={resolveReport.isPending} onClick={() => resolveReport.mutate({ id: selectedReport._id, data: { status: s.val, adminNote: reportAdminNote, fixedQuestion: reportFixedText } })}>
                     {s.label}

@@ -7,7 +7,7 @@ import {
   Target, Trophy, ArrowRight, Brain, FileText, Zap, Star,
   CheckCircle2, BarChart2, Clock, Flame, Medal, TrendingUp,
   Layers, BookMarked, ChevronLeft, ChevronDown, Rocket, Award, ChevronRight,
-  MessageSquare, Search, CalendarDays,
+  MessageSquare, Search, CalendarDays, ShieldCheck,
   Timer, Dna, Users, BarChart3, BookOpen, Swords
 } from "lucide-react";
 import { DailyGoalWidget } from "@/components/DailyGoalWidget";
@@ -655,9 +655,9 @@ export default function NewHome() {
         ═══════════════════════════════════════ */}
         <section className="relative container mx-auto px-4 py-16" dir="rtl">
           <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-teal-100 dark:bg-teal-100/30 border border-teal-400 dark:border-teal-400 mb-4">
-              <GraduationCapIcon className="w-4 h-4 text-teal-700" />
-              <span className="text-sm font-medium text-teal-700 dark:text-teal-700">أنواع الاختبارات</span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-1.5 mb-4">
+              <GraduationCapIcon className="w-4 h-4 text-accent" />
+              <span className="text-sm font-medium text-foreground">أنواع الاختبارات</span>
             </div>
             <h2 className="text-3xl md:text-4xl font-black text-foreground mb-3">
               تدرّب على <span className="gradient-text-primary">اختبارك الرسمي</span> بدقة متناهية
@@ -667,106 +667,106 @@ export default function NewHome() {
 
           <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
             {/* Qudrat Card */}
-            <div className="relative overflow-hidden rounded-3xl border border-blue-200 dark:border-blue-800/40 bg-gradient-to-br from-blue-50 to-teal-500 dark:from-blue-950/30 dark:to-teal-500/30 p-6 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group">
-              <div className="absolute -top-10 -left-10 w-40 h-40 bg-blue-400/10 rounded-full blur-3xl group-hover:bg-blue-400/20 transition-all" />
+            <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 group hover:-translate-y-1 hover:border-accent/40 hover:shadow-lg">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-accent/70" />
               <div className="absolute top-4 left-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-teal-500 rounded-2xl flex items-center justify-center shadow-lg">
-                  <Brain className="w-6 h-6 text-white" />
+                <div className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center">
+                  <Brain className="w-6 h-6" />
                 </div>
               </div>
               <div className="mr-16">
                 <div className="flex items-center gap-2 mb-1">
-                  <h3 className="text-xl font-black text-gray-900 dark:text-white">اختبار القدرات العامة</h3>
-                  <span className="text-xs bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-bold">قياس</span>
+                  <h3 className="text-xl font-black text-foreground">اختبار القدرات العامة</h3>
+                  <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-bold text-primary">قياس</span>
                 </div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">القبول في الجامعات السعودية — اختبار القدرة على التحليل والاستنتاج</p>
+                <p className="mb-4 text-sm text-muted-foreground">القبول في الجامعات السعودية — اختبار القدرة على التحليل والاستنتاج</p>
               </div>
 
               <div className="grid grid-cols-3 gap-3 mb-5">
                 {[
-                  { label: "عدد الأسئلة", value: "120", icon: "❓", color: "bg-blue-100 dark:bg-blue-900/30" },
-                  { label: "مدة الاختبار", value: "180 دقيقة", icon: "⏱️", color: "bg-teal-100 dark:bg-teal-100/30" },
-                  { label: "الدرجة القصوى", value: "100", icon: "🎯", color: "bg-teal-100 dark:bg-teal-100/30" },
-                ].map((s, i) => (
-                  <div key={i} className={`${s.color} rounded-2xl p-3 text-center`}>
-                    <div className="text-lg mb-1">{s.icon}</div>
-                    <div className="font-black text-gray-900 dark:text-white text-sm">{s.value}</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">{s.label}</div>
+                  { label: "عدد الأسئلة", value: "120", icon: FileText },
+                  { label: "مدة الاختبار", value: "180 دقيقة", icon: Timer },
+                  { label: "الدرجة القصوى", value: "100", icon: Target },
+                ].map(({ label, value, icon: Icon }) => (
+                  <div key={label} className="rounded-2xl border border-border bg-muted/35 p-3 text-center">
+                    <div className="mb-2 flex justify-center text-accent"><Icon className="h-5 w-5" /></div>
+                    <div className="text-sm font-black text-foreground">{value}</div>
+                    <div className="text-xs text-muted-foreground">{label}</div>
                   </div>
                 ))}
               </div>
 
               <div className="space-y-2 mb-5">
-                <p className="text-xs font-bold text-gray-600 dark:text-gray-300 mb-2">أقسام الاختبار:</p>
+                <p className="mb-2 text-xs font-bold text-foreground">أقسام الاختبار:</p>
                 {[
-                  { name: "القسم اللفظي", desc: "استيعاب المقروء · التناظر اللفظي · إكمال الجمل", color: "bg-blue-500", pct: "50%" },
-                  { name: "القسم الكمي", desc: "الجبر · الهندسة · الإحصاء · المقارنات", color: "bg-teal-100", pct: "50%" },
+                  { name: "القسم اللفظي", desc: "استيعاب المقروء · التناظر اللفظي · إكمال الجمل", color: "bg-primary", pct: "50%" },
+                  { name: "القسم الكمي", desc: "الجبر · الهندسة · الإحصاء · المقارنات", color: "bg-accent", pct: "50%" },
                 ].map((s, i) => (
-                  <div key={i} className="bg-white/60 dark:bg-white/5 rounded-xl p-3">
+                  <div key={i} className="rounded-xl border border-border bg-muted/25 p-3">
                     <div className="flex justify-between items-center mb-1">
-                      <span className="text-xs font-bold text-gray-800 dark:text-gray-200">{s.name}</span>
-                      <span className="text-xs text-gray-400">60 سؤال</span>
+                      <span className="text-xs font-bold text-foreground">{s.name}</span>
+                      <span className="text-xs text-muted-foreground">60 سؤال</span>
                     </div>
-                    <div className="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                       <div className={`h-full ${s.color} rounded-full`} style={{ width: s.pct }} />
                     </div>
-                    <p className="text-xs text-gray-400 mt-1">{s.desc}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{s.desc}</p>
                   </div>
                 ))}
               </div>
 
               <Link href="/qiyas">
-                <button className="w-full py-3 rounded-2xl bg-gradient-to-l from-blue-600 to-teal-500 text-white font-bold text-sm hover:shadow-lg hover:scale-[1.02] transition-all flex items-center justify-center gap-2">
+                <button className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3 text-sm font-bold text-primary-foreground transition-transform hover:scale-[1.02]">
                   <Rocket className="w-4 h-4" /> ابدأ التدريب على القدرات
                 </button>
               </Link>
             </div>
 
             {/* Tahsili Card */}
-            <div className="relative overflow-hidden rounded-3xl border border-emerald-200 dark:border-emerald-800/40 bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/30 p-6 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group">
-              <div className="absolute -top-10 -left-10 w-40 h-40 bg-emerald-400/10 rounded-full blur-3xl group-hover:bg-emerald-400/20 transition-all" />
+            <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 group hover:-translate-y-1 hover:border-accent/40 hover:shadow-lg">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-accent/70" />
               <div className="absolute top-4 left-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl flex items-center justify-center shadow-lg">
-                  <BookOpen className="w-6 h-6 text-white" />
+                <div className="w-12 h-12 rounded-2xl bg-accent/15 text-accent flex items-center justify-center">
+                  <BookOpen className="w-6 h-6" />
                 </div>
               </div>
               <div className="mr-16">
                 <div className="flex items-center gap-2 mb-1">
-                  <h3 className="text-xl font-black text-gray-900 dark:text-white">اختبار التحصيلي</h3>
-                  <span className="text-xs bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold">قياس</span>
+                  <h3 className="text-xl font-black text-foreground">اختبار التحصيلي</h3>
+                  <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-bold text-primary">قياس</span>
                 </div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">يقيس المعرفة الأكاديمية المكتسبة في المراحل الدراسية</p>
+                <p className="mb-4 text-sm text-muted-foreground">يقيس المعرفة الأكاديمية المكتسبة في المراحل الدراسية</p>
               </div>
 
               <div className="grid grid-cols-3 gap-3 mb-5">
                 {[
-                  { label: "عدد الأسئلة", value: "80+", icon: "📝", color: "bg-emerald-100 dark:bg-emerald-900/30" },
-                  { label: "مواد متنوعة", value: "8 مواد", icon: "📚", color: "bg-teal-100 dark:bg-teal-900/30" },
-                  { label: "الدرجة القصوى", value: "100", icon: "🏆", color: "bg-green-100 dark:bg-green-900/30" },
-                ].map((s, i) => (
-                  <div key={i} className={`${s.color} rounded-2xl p-3 text-center`}>
-                    <div className="text-lg mb-1">{s.icon}</div>
-                    <div className="font-black text-gray-900 dark:text-white text-sm">{s.value}</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">{s.label}</div>
+                  { label: "عدد الأسئلة", value: "80+", icon: FileText },
+                  { label: "مواد متنوعة", value: "8 مواد", icon: BookOpen },
+                  { label: "الدرجة القصوى", value: "100", icon: Award },
+                ].map(({ label, value, icon: Icon }) => (
+                  <div key={label} className="rounded-2xl border border-border bg-muted/35 p-3 text-center">
+                    <div className="mb-2 flex justify-center text-accent"><Icon className="h-5 w-5" /></div>
+                    <div className="text-sm font-black text-foreground">{value}</div>
+                    <div className="text-xs text-muted-foreground">{label}</div>
                   </div>
                 ))}
               </div>
 
               <div className="space-y-2 mb-5">
-                <p className="text-xs font-bold text-gray-600 dark:text-gray-300 mb-2">المسارات الدراسية:</p>
+                <p className="mb-2 text-xs font-bold text-foreground">المسارات الدراسية:</p>
                 {[
-                  { name: "المسار العلمي", subjects: "رياضيات · فيزياء · كيمياء · أحياء", color: "bg-emerald-500" },
-                  { name: "المسار الأدبي", subjects: "عربي · تاريخ · جغرافيا · إسلامية", color: "bg-teal-500" },
+                  { name: "المسار العلمي", subjects: "رياضيات · فيزياء · كيمياء · أحياء", color: "bg-primary" },
+                  { name: "المسار الأدبي", subjects: "عربي · تاريخ · جغرافيا · إسلامية", color: "bg-accent" },
                 ].map((s, i) => (
-                  <div key={i} className="bg-white/60 dark:bg-white/5 rounded-xl p-3">
-                    <p className="text-xs font-bold text-gray-800 dark:text-gray-200 mb-1">{s.name}</p>
-                    <p className="text-xs text-gray-400">{s.subjects}</p>
+                  <div key={i} className="rounded-xl border border-border bg-muted/25 p-3">
+                    <p className="mb-1 text-xs font-bold text-foreground">{s.name}</p>
+                    <p className="text-xs text-muted-foreground">{s.subjects}</p>
                   </div>
                 ))}
               </div>
 
               <Link href="/tahsili">
-                <button className="w-full py-3 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 text-white font-bold text-sm hover:shadow-lg hover:scale-[1.02] transition-all flex items-center justify-center gap-2">
+                <button className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-3 text-sm font-bold text-accent-foreground transition-transform hover:scale-[1.02]">
                   <Rocket className="w-4 h-4" /> ابدأ التدريب على التحصيلي
                 </button>
               </Link>
@@ -957,13 +957,13 @@ export default function NewHome() {
 
                 <div className="space-y-3">
                   {[
-                    { icon: "🔒", title: "نظام منع الغش", desc: "يرصد أي محاولة للخروج من الاختبار أو التبديل بين التطبيقات" },
-                    { icon: "🤖", title: "مراجعة بالذكاء الاصطناعي", desc: "تحليل مفصّل لكل سؤال أخطأت فيه مع شرح الحل الصحيح" },
-                    { icon: "📧", title: "نتيجة فورية على البريد", desc: "درجتك التفصيلية وتحليل أدائك تصلك خلال 15 دقيقة" },
-                    { icon: "📊", title: "تحليل نقاط الضعف", desc: "يحدد بالضبط الأقسام التي تحتاج مزيداً من التدريب" },
+                    { icon: ShieldCheck, title: "نظام منع الغش", desc: "يرصد أي محاولة للخروج من الاختبار أو التبديل بين التطبيقات" },
+                    { icon: Brain, title: "مراجعة بالذكاء الاصطناعي", desc: "تحليل مفصّل لكل سؤال أخطأت فيه مع شرح الحل الصحيح" },
+                    { icon: MessageSquare, title: "نتيجة فورية على البريد", desc: "درجتك التفصيلية وتحليل أدائك تصلك خلال 15 دقيقة" },
+                    { icon: BarChart3, title: "تحليل نقاط الضعف", desc: "يحدد بالضبط الأقسام التي تحتاج مزيداً من التدريب" },
                   ].map((item, i) => (
                     <div key={i} className="flex items-start gap-3 p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700/50 hover:border-blue-300 dark:hover:border-blue-700 transition-colors group">
-                      <div className="text-2xl flex-shrink-0">{item.icon}</div>
+                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><item.icon className="h-5 w-5" /></div>
                       <div>
                         <p className="font-bold text-sm text-gray-900 dark:text-white mb-0.5">{item.title}</p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{item.desc}</p>
@@ -1201,7 +1201,7 @@ export default function NewHome() {
               </div>
 
               <h3 className="text-2xl md:text-3xl font-black text-foreground mb-3">
-                🚀 ترقية للاشتراك <span className="gradient-text-fire">المميز</span>
+                ترقية للاشتراك <span className="gradient-text-fire">المميز</span>
               </h3>
               <p className="text-muted-foreground mb-6 max-w-md mx-auto">
                 وصول كامل لجميع الأسئلة والميزات المتقدمة — استثمر في مستقبلك الآن
