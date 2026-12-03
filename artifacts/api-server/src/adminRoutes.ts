@@ -64,6 +64,7 @@ import {
   getRecentWhatsAppMessages,
   getWhatsAppStatus,
   sendWhatsAppText,
+  whatsAppErrorResponse,
 } from './services/whatsappService';
 import { getClientIp } from './middleware/sessionIp';
 import {
@@ -3215,27 +3216,35 @@ router.put('/subscription-plan', requireAdminAuth, async (req: Request, res: Res
 });
 
 // =========== WHATSAPP CONNECTION ============
-router.get('/whatsapp/status', requireAdminAuth, (_req: Request, res: Response) => {
-  res.json(getWhatsAppStatus());
+router.get('/whatsapp/status', requireAdminAuth, async (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store, private');
+  res.json(await getWhatsAppStatus());
 });
 
 router.post('/whatsapp/connect', requireAdminAuth, async (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store, private');
   try {
-    await connectWhatsApp();
-    res.json(getWhatsAppStatus());
+    res.json(await connectWhatsApp());
   } catch (error) {
-    console.error('[WhatsApp] connect error:', error);
-    res.status(500).json({ error: 'تعذر بدء ربط واتساب' });
+    const result = whatsAppErrorResponse(error);
+    _req.log.warn({ code: result.code }, 'WhatsApp connect failed');
+    res.status(result.code === 'session_busy' ? 409 : 503).json(result);
   }
 });
 
 router.post('/whatsapp/disconnect', requireAdminAuth, async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store, private');
   try {
     const clearSession = req.body?.clearSession === true;
+    if (clearSession && req.body?.confirmUnlink !== true) {
+      res.status(400).json({ error: 'يجب تأكيد فك الربط وحذف الجلسة أولًا.', code: 'unlink_confirmation_required' });
+      return;
+    }
     res.json(await disconnectWhatsApp(clearSession));
   } catch (error) {
-    console.error('[WhatsApp] disconnect error:', error);
-    res.status(500).json({ error: 'تعذر فصل واتساب' });
+    const result = whatsAppErrorResponse(error);
+    req.log.warn({ code: result.code }, 'WhatsApp disconnect failed');
+    res.status(result.code === 'session_busy' ? 409 : 503).json(result);
   }
 });
 

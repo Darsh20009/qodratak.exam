@@ -8,7 +8,7 @@ import { startNotificationScheduler } from "./services/notificationService";
 import { startExamResultNotificationWorker } from "./services/examResultNotifications";
 import { startPushScheduler } from "./services/pushService";
 import { notifyAdminIncomingEmail, startAdminWhatsAppReportScheduler } from "./services/adminWhatsAppNotifications";
-import { onWhatsAppMessage, restoreWhatsAppSession } from "./services/whatsappService";
+import { disconnectWhatsApp, onWhatsAppMessage, restoreWhatsAppSession } from "./services/whatsappService";
 import { startIncomingEmailWatcher } from "./services/emailInboxService";
 import { startMonthlyLeaderboardSchedulers } from "./services/monthlyLeaderboardService";
 import { storage } from "./storage";
@@ -78,6 +78,18 @@ onWhatsAppMessage(async (message) => {
   }
 });
 void restoreWhatsAppSession();
+// Graceful deploy shutdown releases ownership without ever logging out of WhatsApp.
+let shuttingDown = false;
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.on(signal, () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    const deadline = setTimeout(() => process.exit(0), 8_000);
+    deadline.unref();
+    server.close();
+    void disconnectWhatsApp(false).finally(() => process.exit(0));
+  });
+}
 startNotificationScheduler();
 startExamResultNotificationWorker();
 startPushScheduler();

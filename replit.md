@@ -46,6 +46,39 @@ environment values.
 
 ## Architecture decisions
 
+### WhatsApp pairing persistence
+
+- With MongoDB connected, Baileys credentials and Signal keys are AES-256-GCM
+  encrypted in the existing database, separate from application releases. A
+  renewable lease permits one active connection per session namespace, preventing
+  overlapping deployments from fighting over the same pairing.
+- Keep `WHATSAPP_SESSION_ENCRYPTION_KEY` (32+ characters) stable in Secrets.
+  If absent, `SESSION_SECRET` is used; changing whichever key was used makes
+  the stored session unreadable. Restore the original key rather than deleting
+  saved data. Switching keys requires an explicit migration.
+- The default namespace is `primary` in production and `development` elsewhere.
+  `WHATSAPP_SESSION_ID` can override it. Do not share a namespace between preview
+  and production pointing at the same database.
+- Existing `.whatsapp-auth` files are imported only when no persistent snapshot
+  exists. They are never removed by restart, disconnect, import, or remote
+  logout. Confirmed administrator unlink clears the snapshot and legacy files;
+  a tombstone prevents an old file copy from re-importing a cleared session.
+- First-time migration needs access to the old server's local credentials before
+  replacing that server. Files already lost during an older deployment cannot be
+  recovered by this change; pair the phone once if no copy remains.
+- Without MongoDB, only development can use local session files, and the admin
+  screen explicitly warns that this is not deploy-safe persistence. Production
+  refuses a local fallback. Do not link the real service phone in that mode.
+- Graceful shutdown closes the transport and releases ownership without logout.
+  An abrupt crash releases ownership after at most 90 seconds. The socket may
+  briefly reconnect during a release; this does not keep a live connection
+  running on a completely separate host.
+- Restart/transient disconnects preserve pairing. WhatsApp itself may revoke a
+  device; this is shown as requiring re-pair, never as permission to erase files.
+- Focused offline verification (no database or real WhatsApp messages):
+  `pnpm --filter @workspace/scripts exec tsx --test $PWD/artifacts/api-server/test/whatsapp-session-lifecycle.test.ts`
+  and `node --test artifacts/qodratak/scripts/admin-whatsapp-theme.test.mjs`.
+
 - The imported React/Vite frontend remains the root preview, while the imported
   Express API runs as a separate local service.
 - The shared Replit proxy routes `/api` and `/ws` to the API service.

@@ -4,6 +4,7 @@
 - [MongoDB data preservation](mongodb-data-preservation.md) — treat the connected MongoDB as an existing dataset; future migrations must be additive and non-destructive.
 - [Historical subscriber identity](historical-subscriber-identity.md) — retain legacy financial owner references; do not guess modern students for unresolved subscriptions.
 - [QIROX WhatsApp direction](qirox-whatsapp-direction.md) — the configured QIROX API is outbound-only; inbound student conversations still depend on the linked Baileys session.
+- [WhatsApp pairing continuity](whatsapp-session-durability.md) — updates must preserve pairing; distinguish temporary reconnect from confirmed unlink, and do not infer a backup scope.
 - [Phone login fallback](phone-login-fallback.md) — WhatsApp OTP is the default; retain password login when delivery is unavailable.
 - [Server session authority](server-session-authority.md) — route access and the home screen must trust the server session, never stale localStorage data.
 - [Device-limit recovery](device-limit-recovery.md) — a verified login may delete one registered device through a short-lived challenge, then continue login safely.

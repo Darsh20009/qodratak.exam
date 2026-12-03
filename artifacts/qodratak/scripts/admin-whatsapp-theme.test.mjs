@@ -30,7 +30,7 @@ test("all campaign fields use theme-aware backgrounds and readable text", () => 
 });
 
 test("disabled actions remain visibly labelled, with keyboard focus styling", () => {
-  assert.equal(buttons.length, 6);
+  assert.equal(buttons.length, 8);
   for (const button of buttons) {
     assert.ok(button.disabled, "existing disabled guard must remain");
     assert.match(button.className, /disabled:text-muted-foreground/);
@@ -39,6 +39,23 @@ test("disabled actions remain visibly labelled, with keyboard focus styling", ()
     // The admin light-theme bridge recolors literal text-white; avoid it.
     assert.doesNotMatch(button.className, /(?:\s|")text-white(?:\s|")/);
   }
+});
+
+test("pairing controls distinguish safe pause from confirmed destructive unlink", () => {
+  assert.match(source, /clearSession: false/);
+  assert.match(source, /clearSession: true, confirmUnlink: true/);
+  assert.match(source, /<AlertDialog open=\{confirmUnlink\}/);
+  assert.match(source, /data-testid="whatsapp-confirm-unlink"/);
+  assert.doesNotMatch(source, /clearSession: connected/);
+});
+
+test("QR has expiry and failed status reads do not leave stale pairing codes visible", () => {
+  assert.match(source, /const validQr = !isError/);
+  assert.match(source, /qrSeconds > 0/);
+  assert.match(source, /data-testid="whatsapp-qr-expiry"/);
+  assert.match(source, /status\.persistent/);
+  assert.match(source, /statusError instanceof Error/);
+  assert.match(source, /data-testid="whatsapp-error-code"/);
 });
 
 function luminance(hex) {

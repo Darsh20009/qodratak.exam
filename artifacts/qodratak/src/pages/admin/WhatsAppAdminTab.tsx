@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useSendAdminTestInvoice } from "@workspace/api-client-react";
@@ -7,14 +7,23 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type Status = {
-  state: "disconnected" | "connecting" | "waiting_for_qr" | "connected";
+  state: "disconnected" | "connecting" | "waiting_for_qr" | "connected" | "reconnecting" | "qr_expired" | "pairing_required" | "error";
   phone: string | null;
   qrDataUrl: string | null;
   updatedAt: string;
   message: string;
   hasSavedSession: boolean;
+  qrExpiresAt: string | null;
+  retryAt: string | null;
+  errorCode: string | null;
+  storage: "mongodb" | "local_development" | "unavailable";
+  persistent: boolean;
 };
 
 async function request(path: string, body?: unknown) {
@@ -23,8 +32,9 @@ async function request(path: string, body?: unknown) {
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(15_000),
   });
-  const result = await response.json();
+  const result = await response.json().catch(() => { throw new Error("تعذر قراءة استجابة الخادم؛ حاول مجددًا."); });
   if (!response.ok) throw new Error(result.error || "تعذر تنفيذ الطلب");
   return result;
 }
@@ -32,6 +42,8 @@ async function request(path: string, body?: unknown) {
 export default function WhatsAppAdminTab() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const [now, setNow] = useState(Date.now());
   const testInvoiceForm = useForm<{ phone: string }>({ defaultValues: { phone: "" } });
   const [campaignForm, setCampaignForm] = useState({
     preset: "custom",
@@ -39,11 +51,11 @@ export default function WhatsAppAdminTab() {
     body: "",
     target: "all" as "all" | "subscribed" | "free",
   });
-  const { data: status, isLoading } = useQuery<Status>({
+  const { data: status, isLoading, isError, isFetching, error: statusError, refetch } = useQuery<Status>({
     queryKey: ["/api/admin/whatsapp/status"],
     queryFn: async () => {
-      const response = await fetch("/api/admin/whatsapp/status", { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error("تعذر قراءة حالة واتساب");
+      const response = await fetch("/api/admin/whatsapp/status", { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(10_000) });
+      if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? "انتهت جلسة الإدارة أو ليست لديك صلاحية. سجّل الدخول مجددًا." : "تعذر قراءة حالة واتساب؛ تحقق من اتصال الخادم.");
       return response.json();
     },
     refetchInterval: (query) => {
@@ -51,11 +63,24 @@ export default function WhatsAppAdminTab() {
       return state === "connected" ? 10_000 : 2_000;
     },
   });
+  useEffect(() => {
+    if (status?.state !== "waiting_for_qr") return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [status?.state, status?.qrExpiresAt]);
 
   const action = useMutation({
     mutationFn: ({ path, body }: { path: string; body?: unknown }) => request(path, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/admin/whatsapp/status"] }),
-    onError: (error: Error) => toast({ title: "تعذر تنفيذ العملية", description: error.message, variant: "destructive" }),
+    onSuccess: (result: Status) => {
+      queryClient.setQueryData(["/api/admin/whatsapp/status"], result);
+      setConfirmUnlink(false);
+      void queryClient.invalidateQueries({ queryKey: ["/api/admin/whatsapp/status"] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "تعذر تنفيذ العملية", description: error.message, variant: "destructive" });
+      void refetch();
+    },
   });
 
   const sendTest = useSendAdminTestInvoice({
@@ -107,6 +132,10 @@ export default function WhatsAppAdminTab() {
   };
 
   const connected = status?.state === "connected";
+  const expiresAt = status?.qrExpiresAt ? Date.parse(status.qrExpiresAt) : 0;
+  const qrSeconds = Math.max(0, Math.ceil((expiresAt - now) / 1_000));
+  const validQr = !isError && status?.state === "waiting_for_qr" && status.qrDataUrl && qrSeconds > 0;
+  const busy = action.isPending || isLoading || isError;
   return (
     <div className="space-y-5 text-foreground" dir="rtl">
       <div>
@@ -117,46 +146,73 @@ export default function WhatsAppAdminTab() {
         <p className="mt-1 text-sm text-muted-foreground">اربط رقم خدمة قدراتك كجهاز مرتبط، ثم استخدمه لرموز التحقق والإشعارات.</p>
       </div>
 
+      {isError && (
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+          <p>{statusError instanceof Error ? statusError.message : "تعذر قراءة حالة الاتصال."}</p>
+          <button type="button" disabled={isFetching} onClick={() => void refetch()} className="mt-2 rounded font-bold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:text-muted-foreground">إعادة قراءة الحالة</button>
+        </div>
+      )}
+      {status && !status.persistent && (
+        <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+          {status.storage === "local_development"
+            ? "وضع تطوير محلي: الجلسة محفوظة على هذا الجهاز فقط، ولا يضمن نقلها عند النشر. اربط MongoDB ومفتاح تشفير ثابت لتفعيل الحفظ الدائم قبل ربط الرقم الفعلي."
+            : "التخزين الدائم غير متاح حاليًا. لم نحذف الجلسة؛ أصلح اتصال قاعدة البيانات قبل إعادة الربط."}
+        </div>
+      )}
       <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${connected ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>
-              {isLoading || status?.state === "connecting" ? <Loader2 className="h-5 w-5 animate-spin" /> : connected ? <CheckCircle2 className="h-5 w-5" /> : <Power className="h-5 w-5" />}
+              {isLoading || status?.state === "connecting" || status?.state === "reconnecting" ? <Loader2 className="h-5 w-5 animate-spin" /> : connected ? <CheckCircle2 className="h-5 w-5" /> : <Power className="h-5 w-5" />}
             </div>
             <div>
-              <p className="font-bold">{status?.message || "جاري قراءة الحالة"}</p>
+              <p className="font-bold" role="status" data-testid="whatsapp-connection-status">{isError ? "تعذر التحقق من حالة الاتصال" : status?.message || "جاري قراءة الحالة"}</p>
               <p className="mt-0.5 text-xs text-muted-foreground" dir="ltr">{status?.phone || "لا يوجد رقم مرتبط"}</p>
+              {status?.persistent && <p className="mt-1 text-xs text-muted-foreground">حفظ دائم مشفّر؛ إعادة تشغيل التطبيق تستعيد الجلسة ولا تحذفها.</p>}
+              {status?.errorCode && <p className="mt-1 text-xs text-muted-foreground" data-testid="whatsapp-error-code">رمز الحالة: <span dir="ltr">{status.errorCode}</span></p>}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {!connected && (
+            {!connected && status?.state !== "pairing_required" && (
               <button
                 type="button"
                 onClick={() => action.mutate({ path: "/api/admin/whatsapp/connect" })}
-                disabled={action.isPending || status?.state === "connecting"}
+                disabled={busy || status?.state === "connecting" || Boolean(validQr)}
+                data-testid="whatsapp-connect"
                 className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors enabled:hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
               >
-                <Link2 className="h-4 w-4" /> اتصال وإظهار QR
+                <Link2 className="h-4 w-4" /> {status?.state === "qr_expired" ? "تجديد الرمز" : "اتصال وإظهار QR"}
               </button>
             )}
             <button
               type="button"
-              onClick={() => action.mutate({ path: "/api/admin/whatsapp/disconnect", body: { clearSession: connected || status?.hasSavedSession } })}
-              disabled={action.isPending}
+              onClick={() => action.mutate({ path: "/api/admin/whatsapp/disconnect", body: { clearSession: false } })}
+              disabled={busy || status?.state === "disconnected"}
+              data-testid="whatsapp-pause"
+              className="flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-muted-foreground"
+            >
+              <Power className="h-4 w-4" /> إيقاف مؤقت مع حفظ الجلسة
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmUnlink(true)}
+              disabled={busy}
+              data-testid="whatsapp-unlink"
               className="flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 transition-colors enabled:hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:enabled:hover:bg-red-950/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground"
             >
-              <RefreshCw className="h-4 w-4" /> فك الربط وتوليد جديد
+              <RefreshCw className="h-4 w-4" /> فك الربط وحذف الجلسة
             </button>
           </div>
         </div>
 
-        {status?.state === "waiting_for_qr" && status.qrDataUrl && (
+        {validQr && status && (
           <div className="mt-6 grid gap-5 border-t border-border pt-5 md:grid-cols-[360px_1fr]">
             <div className="rounded-2xl border border-border p-3" style={{ backgroundColor: "#fff" }}>
-              <img src={status.qrDataUrl} alt="باركود ربط واتساب" className="mx-auto aspect-square w-full max-w-[340px]" />
+              <img src={status.qrDataUrl!} alt="باركود ربط واتساب" data-testid="whatsapp-qr" className="mx-auto aspect-square w-full max-w-[340px]" />
             </div>
             <div className="space-y-3 text-sm leading-7 text-muted-foreground">
               <p className="font-bold text-foreground">من جوال رقم الخدمة:</p>
+              <p data-testid="whatsapp-qr-expiry">صلاحية الرمز المتبقية: {qrSeconds} ثانية. لا تشارك الرمز مع أي شخص.</p>
               <ol className="list-decimal space-y-1 pr-5">
                 <li>افتح واتساب ثم الإعدادات.</li>
                 <li>اختر الأجهزة المرتبطة ثم ربط جهاز.</li>
@@ -169,7 +225,28 @@ export default function WhatsAppAdminTab() {
             </div>
           </div>
         )}
+        {!isError && status?.state === "waiting_for_qr" && !validQr && (
+          <p role="status" className="mt-4 text-sm text-muted-foreground">انتهت صلاحية الرمز. جارٍ انتظار الرمز التالي من واتساب…</p>
+        )}
+        {action.isError && <p role="alert" className="mt-4 text-sm text-destructive">{action.error.message}</p>}
       </div>
+      <AlertDialog open={confirmUnlink} onOpenChange={setConfirmUnlink}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>هل تريد فك الربط وحذف جلسة واتساب؟</AlertDialogTitle>
+            <AlertDialogDescription>هذا يحذف بيانات الربط المحفوظة ويستلزم مسح QR من الهاتف من جديد. للتحديث أو الانقطاع المؤقت، ألغِ هذه العملية واستخدم الإيقاف المؤقت؛ فهو يحتفظ بالجلسة.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>إلغاء والاحتفاظ بالجلسة</AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="whatsapp-confirm-unlink"
+              disabled={action.isPending}
+              onClick={() => action.mutate({ path: "/api/admin/whatsapp/disconnect", body: { clearSession: true, confirmUnlink: true } })}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >تأكيد فك الربط والحذف</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <div className="rounded-2xl border border-border bg-card p-5">
         <h3 className="font-bold" data-testid="text-admin-test-invoice-title">إرسال فاتورة تجريبية</h3>

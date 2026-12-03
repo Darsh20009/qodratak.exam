@@ -1,27 +1,11 @@
-import fs from "fs";
-import path from "path";
 import crypto from "crypto";
-import makeWASocket, {
-  DisconnectReason,
-  useMultiFileAuthState,
-  type WASocket,
-} from "@whiskeysockets/baileys";
+import makeWASocket from "@whiskeysockets/baileys";
 import QRCode from "qrcode";
 import { EventEmitter } from "events";
-
-export type WhatsAppConnectionState =
-  | "disconnected"
-  | "connecting"
-  | "waiting_for_qr"
-  | "connected";
-
-interface WhatsAppStatus {
-  state: WhatsAppConnectionState;
-  phone: string | null;
-  qrDataUrl: string | null;
-  updatedAt: string;
-  message: string;
-}
+import { logger } from "../lib/logger";
+import { WhatsAppConnection } from "./whatsappConnection";
+import { openWhatsAppSession, removeLegacyWhatsAppSession, sessionStorageInfo, WhatsAppSessionError } from "./whatsappSessionStore";
+export type { WhatsAppConnectionState } from "./whatsappConnection";
 
 export interface WhatsAppMessageEvent {
   messageId: string;
@@ -71,12 +55,6 @@ const outboundPriorities: Record<WhatsAppOutboundKind, number> = {
   customer_reward: 1,
 };
 
-const authDir = path.resolve(process.cwd(), ".whatsapp-auth");
-let socket: WASocket | null = null;
-let connectPromise: Promise<WhatsAppStatus> | null = null;
-let reconnectTimer: NodeJS.Timeout | null = null;
-let manualDisconnect = false;
-let reconnectAttempts = 0;
 const messageEvents = new EventEmitter();
 const recentMessages: WhatsAppMessageEvent[] = [];
 const outboundQueue: Array<{
@@ -98,44 +76,17 @@ const qiroxApiBaseUrl = (process.env.QIROX_API_BASE_URL || "").replace(/\/+$/, "
 const qiroxProjectId = (process.env.QIROX_PROJECT_ID || "").trim();
 const qiroxProjectApiKey = (process.env.QIROX_PROJECT_API_KEY || "").trim();
 
-let currentStatus: WhatsAppStatus = {
-  state: "disconnected",
-  phone: null,
-  qrDataUrl: null,
-  updatedAt: new Date().toISOString(),
-  message: "واتساب غير مرتبط",
-};
-
-function setStatus(update: Partial<WhatsAppStatus>) {
-  currentStatus = {
-    ...currentStatus,
-    ...update,
-    updatedAt: new Date().toISOString(),
-  };
-}
-
-function linkedPhone(sock: WASocket) {
-  const jid = sock.user?.id || "";
-  const digits = jid.split(":")[0]?.split("@")[0]?.replace(/\D/g, "");
-  return digits ? `+${digits}` : null;
-}
-
-function hasSavedSession() {
-  return fs.existsSync(path.join(authDir, "creds.json"));
-}
-
-function scheduleReconnect() {
-  if (manualDisconnect || reconnectTimer) return;
-  const delay = Math.min(60_000, 2_000 * Math.max(1, 2 ** reconnectAttempts));
-  reconnectAttempts += 1;
-  reconnectTimer = setTimeout(() => {
-    reconnectTimer = null;
-    void connectWhatsApp();
-  }, delay);
-}
-
-export function getWhatsAppStatus(): WhatsAppStatus & { hasSavedSession: boolean } {
-  return { ...currentStatus, hasSavedSession: hasSavedSession() };
+export async function getWhatsAppStatus() {
+  const status = connection.getStatus();
+  try {
+    const info = await sessionStorageInfo();
+    if (info.requiresPairing && status.state === "disconnected") {
+      return { ...status, ...info, state: "pairing_required" as const, errorCode: "pairing_required", message: "يتطلب واتساب ربطًا جديدًا. البيانات محفوظة؛ أكّد فك الربط أولًا." };
+    }
+    return { ...status, ...info };
+  } catch {
+    return { ...status, state: "error" as const, errorCode: "storage_unavailable", message: "تعذر قراءة التخزين الدائم للجلسة؛ تحقق من MongoDB قبل إعادة الربط.", storage: "unavailable" as const, persistent: false, hasSavedSession: false };
+  }
 }
 
 export function onWhatsAppMessage(listener: (message: WhatsAppMessageEvent) => void) {
@@ -212,30 +163,25 @@ async function sendViaQirox(phone: string, text: string) {
   );
 }
 
-export async function connectWhatsApp(): Promise<WhatsAppStatus> {
-  if (currentStatus.state === "connected" && socket) return currentStatus;
-  if (connectPromise) return connectPromise;
-
-  manualDisconnect = false;
-  connectPromise = (async () => {
-    fs.mkdirSync(authDir, { recursive: true, mode: 0o700 });
-    setStatus({
-      state: "connecting",
-      qrDataUrl: null,
-      message: "جاري الاتصال بواتساب",
-    });
-
-    const { state, saveCreds } = await useMultiFileAuthState(authDir);
-    const nextSocket = makeWASocket({
-      auth: state,
-      printQRInTerminal: false,
-      syncFullHistory: false,
-      markOnlineOnConnect: false,
-      generateHighQualityLinkPreview: false,
-    });
-    socket = nextSocket;
-    nextSocket.ev.on("creds.update", saveCreds);
+const connection = new WhatsAppConnection({
+  openSession: openWhatsAppSession,
+  removeLegacy: removeLegacyWhatsAppSession,
+  makeSocket: (session) => makeWASocket({
+    auth: session.state,
+    // Baileys defaults can log cryptographic/pairing data. Only our sanitized status is logged.
+    logger: logger.child({ component: "whatsapp-transport" }, { level: "silent" }),
+    printQRInTerminal: false,
+    syncFullHistory: false,
+    markOnlineOnConnect: false,
+    generateHighQualityLinkPreview: false,
+    qrTimeout: 60_000,
+    connectTimeoutMs: 30_000,
+  }),
+  renderQr: (qr) => QRCode.toDataURL(qr, { width: 360, margin: 4, errorCorrectionLevel: "M" }),
+  report: (code) => logger.warn({ code }, "WhatsApp connection needs attention"),
+  onMessages: (nextSocket) => {
     nextSocket.ev.on("messages.upsert", ({ messages }) => {
+      if (connection.getSocket() !== nextSocket) return;
       for (const message of messages as any[]) {
         if (message.key?.fromMe) continue;
         const remoteJid = String(message.key?.remoteJid || "");
@@ -256,99 +202,16 @@ export async function connectWhatsApp(): Promise<WhatsAppStatus> {
         });
       }
     });
+  },
+});
 
-    nextSocket.ev.on("connection.update", async (update) => {
-      if (update.qr) {
-        const qrDataUrl = await QRCode.toDataURL(update.qr, {
-          width: 360,
-          margin: 2,
-          errorCorrectionLevel: "M",
-        });
-        setStatus({
-          state: "waiting_for_qr",
-          qrDataUrl,
-          message: "امسح الباركود من الأجهزة المرتبطة في واتساب",
-        });
-      }
-
-      if (update.connection === "open") {
-        reconnectAttempts = 0;
-        setStatus({
-          state: "connected",
-          phone: linkedPhone(nextSocket),
-          qrDataUrl: null,
-          message: "واتساب متصل وجاهز للإرسال",
-        });
-      }
-
-      if (update.connection === "close") {
-        const statusCode = (update.lastDisconnect?.error as any)?.output?.statusCode;
-        const loggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401;
-        socket = null;
-
-        if (loggedOut) {
-          fs.rmSync(authDir, { recursive: true, force: true });
-          setStatus({
-            state: "disconnected",
-            phone: null,
-            qrDataUrl: null,
-            message: "انتهى ربط واتساب. أنشئ ربطاً جديداً",
-          });
-          return;
-        }
-
-        setStatus({
-          state: "disconnected",
-          qrDataUrl: null,
-          message: manualDisconnect ? "تم فصل واتساب" : "انقطع الاتصال، ستتم إعادة المحاولة",
-        });
-        scheduleReconnect();
-      }
-    });
-
-    return currentStatus;
-  })()
-    .catch((error) => {
-      socket = null;
-      setStatus({
-        state: "disconnected",
-        qrDataUrl: null,
-        message: "تعذر بدء اتصال واتساب",
-      });
-      throw error;
-    })
-    .finally(() => {
-      connectPromise = null;
-    });
-
-  return connectPromise;
+export async function connectWhatsApp() {
+  await connection.connect();
+  return getWhatsAppStatus();
 }
 
 export async function disconnectWhatsApp(clearSession = false) {
-  manualDisconnect = true;
-  if (reconnectTimer) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = null;
-  }
-
-  const activeSocket = socket;
-  socket = null;
-  if (activeSocket) {
-    try {
-      if (clearSession) await activeSocket.logout();
-      else activeSocket.end(undefined);
-    } catch {
-      // The local state below is authoritative even when the remote socket closed first.
-    }
-  }
-
-  if (clearSession) fs.rmSync(authDir, { recursive: true, force: true });
-  setStatus({
-    state: "disconnected",
-    phone: clearSession ? null : currentStatus.phone,
-    qrDataUrl: null,
-    message: clearSession ? "تم فك الربط وحذف الجلسة" : "تم فصل الاتصال مؤقتاً",
-  });
+  await connection.disconnect(clearSession);
   return getWhatsAppStatus();
 }
 
@@ -368,7 +231,7 @@ async function processOutboundQueue() {
     });
     const job = outboundQueue.shift()!;
     try {
-      if (!socket || currentStatus.state !== "connected") {
+      if (!connection.getSocket()) {
         const remainingDelay =
           outboundMessageDelayMs - (Date.now() - lastOutboundSentAt);
         if (remainingDelay > 0) await wait(remainingDelay);
@@ -393,6 +256,8 @@ async function processOutboundQueue() {
 
       const digits = job.phone.replace(/\D/g, "");
       if (!digits) throw new Error("INVALID_PHONE");
+      const socket = connection.getSocket();
+      if (!socket) throw new Error("WHATSAPP_NOT_CONNECTED");
       const sent = await socket.sendMessage(`${digits}@s.whatsapp.net`, {
         text: job.text,
       });
@@ -441,10 +306,16 @@ export function sendWhatsAppText(
 }
 
 export async function restoreWhatsAppSession() {
-  if (!hasSavedSession()) return;
   try {
-    await connectWhatsApp();
-  } catch (error) {
-    console.error("[WhatsApp] Failed to restore saved session:", error);
+    const info = await sessionStorageInfo();
+    if (info.hasSavedSession && !info.requiresPairing) await connectWhatsApp();
+  } catch {
+    logger.warn({ code: "session_restore_failed" }, "Could not restore WhatsApp; saved credentials were retained");
   }
+}
+
+export function whatsAppErrorResponse(error: unknown) {
+  return error instanceof WhatsAppSessionError
+    ? { error: error.message, code: error.code }
+    : { error: "تعذر الاتصال بواتساب. تحقق من الشبكة ثم حاول مجددًا؛ الجلسة محفوظة.", code: "connection_failed" };
 }
