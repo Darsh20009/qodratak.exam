@@ -1,5 +1,5 @@
 import type { ConnectionState, WASocket } from "@whiskeysockets/baileys";
-import { WhatsAppSessionError, type SessionHandle } from "./whatsappSessionStore";
+import { hasRestorableWhatsAppCredentials, WhatsAppSessionError, type SessionHandle } from "./whatsappSessionStore";
 
 export type WhatsAppConnectionState =
   | "disconnected" | "connecting" | "waiting_for_qr" | "connected"
@@ -51,6 +51,11 @@ export class WhatsAppConnection {
 
   getSocket() { return this.status.state === "connected" ? this.socket : null; }
   getStatus() { return { ...this.status }; }
+
+  async restore(info: { hasSavedSession: boolean; requiresPairing: boolean }) {
+    if (info.hasSavedSession && !info.requiresPairing) return this.connect();
+    return this.getStatus();
+  }
 
   private serial<T>(fn: () => Promise<T>): Promise<T> {
     const next = this.work.then(fn);
@@ -155,7 +160,7 @@ export class WhatsAppConnection {
     if (update.connection === "close") {
       const code = Number((update.lastDisconnect?.error as any)?.output?.statusCode || 0);
       const revoked = code === 401 || code === 403 || code === 500;
-      const exhaustedQr = !this.session?.state.creds.registered && code === 408;
+      const exhaustedQr = !hasRestorableWhatsAppCredentials(this.session?.state.creds) && code === 408;
       if (revoked) await this.session?.markPairingRequired();
       await this.detach();
       this.set({ qrDataUrl: null, qrExpiresAt: null, retryAt: null, errorCode: code ? `wa_${code}` : null });

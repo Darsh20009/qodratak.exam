@@ -21,7 +21,8 @@ development.
 
 ## Current environment
 
-`MONGODB_URI` is not configured in this imported workspace. The API uses the existing MongoDB
+`MONGODB_URI` is configured in Replit Secrets and the API health check confirms a
+connected database. The API uses the existing MongoDB
 dataset for accounts, progress, questions, subscriptions, and persistent
 sessions. Do not replace this URI with a different database or migrate data
 without explicit approval. If the secret is unavailable in a development fork,

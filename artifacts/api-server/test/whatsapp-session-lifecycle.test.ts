@@ -7,6 +7,7 @@ import path from "node:path";
 import type { WASocket } from "@whiskeysockets/baileys";
 import {
   encryptSession, decryptSession, openMongoSession,
+  hasRestorableWhatsAppCredentials, mongoSessionStorageInfo,
   WhatsAppSessionError, type SessionCollection, type SessionDocument, type SessionHandle,
 } from "../src/services/whatsappSessionStore";
 import { WhatsAppConnection } from "../src/services/whatsappConnection";
@@ -77,6 +78,52 @@ test("registered credentials and Signal keys survive a process-style close/reope
   assert.ok(snapshot);
   assert.equal(db.doc.registered, true);
   await second.close();
+});
+
+test("QR-shaped credentials with me and registered=false are restored automatically after restart", async () => {
+  const db = new MemoryCollection();
+  const first = await openMongoSession(db, key, "qr-test");
+  first.state.creds.registered = false;
+  first.state.creds.me = { id: "10000000000@s.whatsapp.net", name: "Synthetic QR fixture" };
+  await first.saveCreds();
+  assert.equal(db.doc.registered, true);
+  await first.close();
+  const restarted = fixture();
+  restarted.manager = new WhatsAppConnection({
+    openSession: () => openMongoSession(db, key, "qr-test"),
+    makeSocket: (session) => {
+      assert.equal(session.state.creds.registered, false);
+      assert.equal(session.state.creds.me?.id, "10000000000@s.whatsapp.net");
+      assert.equal(hasRestorableWhatsAppCredentials(session.state.creds), true);
+      return {
+        ev: new EventEmitter(), end: () => undefined,
+      } as unknown as WASocket;
+    },
+    renderQr: async () => { throw new Error("QR must not be needed for restore"); },
+    onMessages: () => undefined, removeLegacy: async () => undefined, report: () => undefined,
+  });
+  const info = await mongoSessionStorageInfo(db, key, "qr-test");
+  await restarted.manager.restore(info);
+  assert.equal(restarted.manager.getStatus().state, "connecting");
+  await restarted.manager.disconnect();
+});
+
+test("old QR snapshots with false pairing metadata are repaired without modifying their payload", async () => {
+  const db = new MemoryCollection();
+  db.doc = {
+    _id: "old-qr", registered: false,
+    payload: encryptSession({ "creds.json": { me: { id: "10000000000@s.whatsapp.net" }, registered: false } }, key, "old-qr"),
+  };
+  const payload = db.doc.payload;
+  const info = await mongoSessionStorageInfo(db, key, "old-qr");
+  assert.equal(info.hasSavedSession, true);
+  assert.equal(db.doc.registered, true);
+  assert.equal(db.doc.payload, payload);
+  assert.equal(db.doc.owner, undefined);
+  const restored = await openMongoSession(db, key, "old-qr");
+  assert.equal(restored.state.creds.registered, false);
+  assert.equal(restored.state.creds.me?.id, "10000000000@s.whatsapp.net");
+  await restored.close();
 });
 
 test("overlapping servers cannot own or clear the same session; expired owners cannot write", async () => {
@@ -199,6 +246,26 @@ test("transient transport failures reconnect using the retained session", async 
   assert.equal(counts.clear, 0);
   assert.equal(counts.logout, 0);
   await manager.disconnect();
+});
+
+test("QR-paired session timeout reconnects even though registered remains false", async () => {
+  const { manager, sockets, counts, handle } = fixture();
+  handle.state.creds.registered = false;
+  handle.state.creds.me = { id: "10000000000@s.whatsapp.net", name: "Synthetic QR fixture" };
+  await manager.restore({ hasSavedSession: true, requiresPairing: false });
+  sockets[0].ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 408 } } } });
+  await delay(25);
+  assert.equal(sockets.length, 2);
+  assert.equal(manager.getStatus().state, "connecting");
+  assert.equal(counts.clear, 0);
+  await manager.disconnect();
+});
+
+test("revoked QR sessions are retained but not restored automatically", async () => {
+  const { manager, sockets } = fixture();
+  await manager.restore({ hasSavedSession: true, requiresPairing: true });
+  assert.equal(sockets.length, 0);
+  assert.equal(manager.getStatus().state, "disconnected");
 });
 
 test("remote logout retains credentials and requires a deliberate unlink", async () => {

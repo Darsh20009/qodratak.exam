@@ -85,6 +85,21 @@ export function decryptSession(value: string, key: Buffer, id: string): Record<s
 
 const fileName = (type: string, id: string) => `${type}-${id}.json`.replace(/\//g, "__").replace(/:/g, "-");
 
+export function hasRestorableWhatsAppCredentials(creds: { me?: { id?: string }; registered?: boolean } | undefined): boolean {
+  // QR pairing sets me/account, but unlike link-code pairing can leave registered=false.
+  return Boolean(creds?.me?.id || creds?.registered);
+}
+
+async function hasLegacyPairing(directory: string): Promise<boolean> {
+  try {
+    const creds = JSON.parse(await fs.readFile(path.join(directory, "creds.json"), "utf8"), BufferJSON.reviver);
+    return hasRestorableWhatsAppCredentials(creds);
+  } catch (error: any) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
 export async function openMongoSession(
   collection: SessionCollection, key: Buffer, id: string,
   legacyDirectory?: string,
@@ -138,7 +153,8 @@ export async function openMongoSession(
     records["creds.json"] = creds;
     const persist = () => update({
       payload: encryptSession(records, key, id),
-      registered: Boolean(creds.registered),
+      // This metadata describes a restorable pairing, not the Baileys link-code flag alone.
+      registered: hasRestorableWhatsAppCredentials(creds),
       updatedAt: new Date(),
     });
     // Persist before opening a socket: a storage outage must not silently fall back to disk.
@@ -202,15 +218,31 @@ function collection(): SessionCollection {
   return mongoose.connection.db.collection("whatsapp_auth_sessions") as unknown as SessionCollection;
 }
 
+export async function mongoSessionStorageInfo(
+  store: SessionCollection, key: Buffer, id: string, legacyDirectory?: string,
+) {
+  const doc = await store.findOne({ _id: id });
+  let paired = Boolean(doc?.registered && doc?.payload);
+  // Repair snapshots written with the old flag-only metadata, without replacing
+  // their payload or taking ownership away from a running socket.
+  if (doc?.payload && !paired && !doc.requiresPairing) {
+    const records = decryptSession(doc.payload, key, id);
+    paired = hasRestorableWhatsAppCredentials(records["creds.json"]);
+    if (paired) {
+      await store.updateOne({ _id: id, payload: doc.payload }, { $set: { registered: true } });
+    }
+  }
+  const legacy = !doc?.payload && !doc?.suppressLegacyImport && legacyDirectory
+    ? await hasLegacyPairing(legacyDirectory) : false;
+  return { storage: "mongodb" as const, persistent: true, hasSavedSession: Boolean(paired || legacy), requiresPairing: Boolean(doc?.requiresPairing) };
+}
+
 export async function sessionStorageInfo() {
   if (mongoose.connection.readyState === 1) {
-    const doc = await collection().findOne({ _id: sessionId });
-    const legacy = !doc?.payload && !doc?.suppressLegacyImport &&
-      await fs.access(path.join(authDir, "creds.json")).then(() => true, () => false);
-    return { storage: "mongodb" as const, persistent: true, hasSavedSession: Boolean(doc?.registered || legacy), requiresPairing: Boolean(doc?.requiresPairing) };
+    return mongoSessionStorageInfo(collection(), encryptionKey(), sessionId, authDir);
   }
   if (process.env.MONGODB_URI || process.env.NODE_ENV === "production") throw storageError();
-  const saved = await fs.access(path.join(authDir, "creds.json")).then(() => true, () => false);
+  const saved = await hasLegacyPairing(authDir);
   const revoked = await fs.access(path.join(authDir, "pairing-required")).then(() => true, () => false);
   return { storage: "local_development" as const, persistent: false, hasSavedSession: saved, requiresPairing: revoked };
 }

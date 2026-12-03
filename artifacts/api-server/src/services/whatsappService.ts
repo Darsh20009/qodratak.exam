@@ -308,7 +308,7 @@ export function sendWhatsAppText(
 export async function restoreWhatsAppSession() {
   try {
     const info = await sessionStorageInfo();
-    if (info.hasSavedSession && !info.requiresPairing) await connectWhatsApp();
+    await connection.restore(info);
   } catch {
     logger.warn({ code: "session_restore_failed" }, "Could not restore WhatsApp; saved credentials were retained");
   }
