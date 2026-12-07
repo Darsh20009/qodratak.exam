@@ -575,44 +575,8 @@ export default function AdaptiveTestPage() {
                   </p>
                 </div>
 
-                <section
-                  aria-label="ورقة الإجابة"
-                  className="mx-4 mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/30"
-                  data-testid="adaptive-answer-bubble-sheet"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-black text-gray-900 dark:text-white">ورقة الإجابة</h3>
-                    <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300">تظليل بالقلم</span>
-                  </div>
-                  <div className="mt-3 flex flex-wrap justify-center gap-3">
-                    {question.options.map((_, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        data-answer-bubble-option={idx}
-                        data-testid={`adaptive-answer-bubble-${idx}`}
-                        aria-label={`تظليل الخيار ${["أ", "ب", "ج", "د"][idx] || idx + 1}`}
-                        aria-pressed={selectedOption === idx}
-                        disabled={stage === "answer-reveal"}
-                        onClick={() => void handleOptionSelect(idx)}
-                        className={cn(
-                          "grid h-11 w-11 place-items-center rounded-full border-2 text-sm font-black transition-colors",
-                          selectedOption === idx
-                            ? "border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-gray-950"
-                            : "border-gray-400 bg-white text-gray-800 hover:border-emerald-600 dark:border-gray-500 dark:bg-gray-900 dark:text-gray-100"
-                        )}
-                      >
-                        {["أ", "ب", "ج", "د"][idx] || idx + 1}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-center text-[10px] font-medium text-gray-600 dark:text-gray-300">
-                    فعّل القلم أعلى السؤال وارسم داخل الدائرة لتسجيل إجابتك.
-                  </p>
-                </section>
-
                 {/* Options */}
-                <div className="px-4 pb-5 space-y-2.5">
+                <div role="group" aria-label="خيارات الإجابة" className="px-4 pb-5 space-y-2.5">
                   {question.options.map((opt, idx) => {
                     const isSelected = selectedOption === idx;
                     const isCorrect = idx === question.correctOptionIndex;
@@ -633,6 +597,7 @@ export default function AdaptiveTestPage() {
                         key={idx}
                         onClick={() => handleOptionSelect(idx)}
                         disabled={stage === "answer-reveal"}
+                        aria-pressed={isSelected}
                         data-testid={`option-${idx}`}
                         className={cls}
                         dir="rtl"

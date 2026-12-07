@@ -19,6 +19,12 @@ Fullscreen is a display choice, not a replacement for monitoring policy. Hide pl
 
 **How to apply:** Keep notebook tools inside the same page/window, independent of answer and timing state. Editing or selecting the student's own notebook text must not count as copying exam content; keep exemptions limited to that field. Notes are temporary section scratch work, explicitly disclosed and never sent for grading.
 
+Computerized Qiyas and adaptive tests use their inline answer choices and must not display a separate bubble-sheet panel. Paper simulations and printable paper tests keep their answer sheets.
+
+**Why:** The second answer panel duplicates the selectable choices and confused students; the user asked to remove it from computerized tests only.
+
+**How to apply:** Keep answer options selectable in computerized runners, and scope bubble-sheet controls to paper simulation and print flows.
+
 Each distinct student shell must supply a working exam-chrome context rather than rely on its default no-op value.
 
 **Why:** Native fullscreen can succeed while the platform sidebar remains visible when a route bypasses the legacy layout's provider; type checking does not detect this missing runtime boundary.

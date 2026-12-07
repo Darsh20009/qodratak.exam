@@ -6,7 +6,7 @@ import { Link, useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FileText, Download, Loader2, CheckCircle, TrendingUp, Award, BarChart3, Camera } from "lucide-react";
+import { FileText, Download, Loader2, CheckCircle, TrendingUp, Award, BarChart3, Camera, BookOpen } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import html2canvas from "html2canvas";
@@ -46,12 +46,19 @@ interface ModelResult {
   completedAt: Date;
 }
 
-async function loadPaperModelQuestions(exam: Exam): Promise<any[]> {
-  const response = await apiRequest("GET", `/api/paper-models/${exam.modelNumber}/print`);
+async function loadPaperModelQuestions(exam: Exam, includeAnswers = false): Promise<any[]> {
+  const answerQuery = includeAnswers ? "?includeAnswers=true" : "";
+  const response = await apiRequest("GET", `/api/paper-models/${exam.modelNumber}/print${answerQuery}`);
   if (!response.ok) throw new Error("تعذر تحميل أسئلة النموذج");
   const printModel = await response.json();
   if (!Array.isArray(printModel.questions) || printModel.questions.length === 0) {
     throw new Error("لا توجد أسئلة في هذا النموذج");
+  }
+  if (includeAnswers && printModel.questions.some((question: any) => {
+    const correctIndex = question.correctOptionIndex ?? question.correctOption;
+    return !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= question.options?.length;
+  })) {
+    throw new Error("مفتاح التصحيح غير مكتمل لهذا النموذج، لذلك لم يتم إنشاء ملف بإجابات ناقصة");
   }
   return printModel.questions;
 }
@@ -218,7 +225,7 @@ export default function PaperModelsPage() {
     setLoading({ ...loading, [exam.id]: true });
 
     try {
-      const questions = await loadPaperModelQuestions(exam);
+      const questions = await loadPaperModelQuestions(exam, true);
       const html = generateAnswerKeyHTML(questions, exam.name);
       await convertHtmlToPdfAndDownload(html, `ورقة_الإجابة_المحلولة_${exam.name}.pdf`);
 
@@ -255,7 +262,7 @@ export default function PaperModelsPage() {
         description: "قد يستغرق هذا بضع دقائق",
       });
 
-      const questions = await loadPaperModelQuestions(exam);
+      const questions = await loadPaperModelQuestions(exam, true);
       const html = generateQuestionsExplanationsHTML(questions, exam.name);
       await convertHtmlToPdfAndDownload(html, `أسئلة_مع_شرح_${exam.name}.pdf`);
 
@@ -350,7 +357,7 @@ export default function PaperModelsPage() {
       pagesHtml += `
         <div class="page" style="page-break-after: always;">
           <div style="text-align: center; margin-bottom: 15px; border-bottom: 2px solid #000; padding-bottom: 10px;">
-            <h2 style="margin: 0; font-size: 18px; font-family: Arial;">ورقة الإجابة المحلولة - ${examName}</h2>
+            <h2 style="margin: 0; font-size: 18px; font-family: Arial;">ورقة الإجابة المحلولة - ${escapeHtml(examName)}</h2>
             <p style="margin: 5px 0; font-size: 12px;">صفحة ${page + 1} من ${totalPages}</p>
           </div>
           
@@ -373,7 +380,7 @@ export default function PaperModelsPage() {
                   <div style="display: flex; align-items: center; gap: 10px;">
                     <div style="font-weight: bold; font-size: 16px; min-width: 30px; color: ${color};">${questionNum}</div>
                     <div style="display: flex; gap: 5px; flex: 1;">
-                      ${['أ', 'ب', 'ج', 'د'].map((option, optIdx) => {
+                      ${['أ', 'ب', 'ج', 'د', 'هـ'].slice(0, Math.max(2, Math.min(5, q.options?.length || 4))).map((option, optIdx) => {
                         const correctIndex = q.correctOptionIndex !== undefined ? q.correctOptionIndex : q.correctOption;
                         const isCorrect = correctIndex === optIdx;
                         return `
@@ -402,6 +409,38 @@ export default function PaperModelsPage() {
           </div>
         </div>
       `;
+    }
+
+    const answersPerSheet = 120;
+    const sheetCount = Math.ceil(questions.length / answersPerSheet);
+    for (let sheetIndex = 0; sheetIndex < sheetCount; sheetIndex += 1) {
+      const sheetStart = sheetIndex * answersPerSheet;
+      const sheetQuestions = questions.slice(sheetStart, sheetStart + answersPerSheet);
+      const columnsHtml = Array.from({ length: 5 }, (_, columnIndex) => {
+        const columnQuestions = sheetQuestions.slice(columnIndex * 24, (columnIndex + 1) * 24);
+        return `<div style="border:1px solid #7aaabd;border-radius:6px;overflow:hidden;">
+          ${columnQuestions.map((question: any, rowIndex: number) => {
+            const questionNumber = sheetStart + columnIndex * 24 + rowIndex + 1;
+            const correctIndex = question.correctOptionIndex ?? question.correctOption;
+            const optionCount = Math.max(2, Math.min(5, question.options?.length || 4));
+            return `<div style="display:flex;align-items:center;gap:3px;min-height:27px;padding:3px;border-bottom:1px solid #d7e4e9;">
+              <strong style="width:22px;text-align:center;font-size:11px;">${questionNumber}</strong>
+              <div style="display:flex;justify-content:space-between;gap:2px;flex:1;">
+                ${['أ', 'ب', 'ج', 'د', 'هـ'].slice(0, optionCount).map((letter, optionIndex) =>
+                  `<span style="width:19px;height:19px;display:grid;place-items:center;border:1.5px solid #176e91;border-radius:50%;font-size:9px;${correctIndex === optionIndex ? 'background:#176e91;color:#fff;font-weight:bold;' : 'color:#176e91;'}">${letter}</span>`,
+                ).join('')}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+      }).join('');
+      pagesHtml += `<div class="page" style="page-break-after:always;">
+        <div style="text-align:center;margin-bottom:12px;border-bottom:2px solid #176e91;padding-bottom:8px;">
+          <h2 style="margin:0;font-size:18px;">ورقة التظليل المحلولة - ${escapeHtml(examName)}</h2>
+          <p style="margin:5px 0;font-size:12px;">صفحة ${sheetIndex + 1} من ${sheetCount}</p>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;">${columnsHtml}</div>
+      </div>`;
     }
     
     return `
@@ -608,15 +647,18 @@ export default function PaperModelsPage() {
       pagesHtml += `
         <div class="page">
           <div style="text-align: center; margin-bottom: 15px; border-bottom: 3px solid #000; padding-bottom: 10px;">
-            <h2 style="margin: 0; font-size: 18px;">أسئلة مع الشرح - ${examName}</h2>
+            <h2 style="margin: 0; font-size: 18px;">أسئلة مع الشرح - ${escapeHtml(examName)}</h2>
             <p style="margin: 5px 0; font-size: 12px;">صفحة ${page + 1} من ${totalPages}</p>
           </div>
           
           ${pageQuestions.map((q, idx) => {
             const questionNum = startIdx + idx + 1;
             const correctIndex = q.correctOptionIndex !== undefined ? q.correctOptionIndex : q.correctOption;
-            const correctLetter = ['أ', 'ب', 'ج', 'د'][correctIndex];
-            const explanation = q.explanation || 'لا يوجد شرح متاح لهذا السؤال';
+            const correctLetter = ['أ', 'ب', 'ج', 'د', 'هـ'][correctIndex] ?? 'غير متاح';
+            const explanation = escapeHtml(q.explanation || 'لا يوجد شرح متاح لهذا السؤال');
+            const questionText = escapeHtml(q.text || '');
+            const options = Array.isArray(q.options) ? q.options : [];
+            const images = getQuestionImageUrls(q);
             
             // Determine question type and color
             let typeLabel = '';
@@ -672,14 +714,16 @@ export default function PaperModelsPage() {
                   background: #f9f9f9;
                   border-right: 4px solid ${typeColor};
                 ">
-                  ${q.text}
+                  ${questionText}
                 </div>
+
+                ${images.map((imageUrl: string) => `<img src="${escapeHtml(resolveFoundationAssetUrl(imageUrl))}" alt="صورة السؤال ${questionNum}" loading="eager" style="display:block;max-width:100%;max-height:100mm;object-fit:contain;margin:8px auto;" />`).join('')}
                 
                 <!-- Options -->
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
-                  ${q.options.map((option: string, optIdx: number) => {
+                  ${options.map((option: string, optIdx: number) => {
                     const isCorrect = correctIndex === optIdx;
-                    const optionLetter = ['أ', 'ب', 'ج', 'د'][optIdx];
+                    const optionLetter = ['أ', 'ب', 'ج', 'د', 'هـ'][optIdx];
                     
                     return `
                       <div style="
@@ -713,7 +757,7 @@ export default function PaperModelsPage() {
                           color: ${isCorrect ? '#006600' : '#000'};
                           font-weight: ${isCorrect ? 'bold' : 'normal'};
                         ">
-                          ${option}
+                          ${escapeHtml(option)}
                         </div>
                         ${isCorrect ? `<div style="color: #00aa00; font-size: 18px; margin-right: auto;">✓</div>` : ''}
                       </div>
@@ -1009,9 +1053,9 @@ export default function PaperModelsPage() {
         )}
 
         {/* Exams Grid */}
-                <div className="mb-4 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900 dark:border-orange-900/50 dark:bg-orange-950/20 dark:text-orange-200">
-                  مفتاح الإجابة المحلول وورقة التظليل الصحيحة يظهران بعد تسليم المحاكاة الرقمية فقط.
-                </div>
+        <div className="mb-4 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900 dark:border-orange-900/50 dark:bg-orange-950/20 dark:text-orange-200">
+          مفتاح الإجابة وورقة التظليل المحلولة والشرح متاحة للطباعة والمراجعة دون تسليم المحاكاة الرقمية.
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {exams.map((exam) => {
@@ -1120,6 +1164,34 @@ export default function PaperModelsPage() {
                         </>
                       )}
                     </Button>
+
+                    <Button
+                      onClick={() => generateColoredAnswerKey(exam)}
+                      disabled={loading[exam.id]}
+                      variant="outline"
+                      className="w-full border-emerald-600 text-emerald-800 hover:bg-emerald-50"
+                      data-testid={`button-answer-key-${exam.modelNumber}`}
+                    >
+                      {loading[exam.id] ? (
+                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" />جاري تجهيز الملف...</>
+                      ) : (
+                        <><CheckCircle className="w-4 h-4 mr-2" />طباعة المفتاح وورقة التظليل المحلولة</>
+                      )}
+                    </Button>
+
+                    <Button
+                      onClick={() => generateQuestionsWithExplanations(exam)}
+                      disabled={loading[exam.id]}
+                      variant="outline"
+                      className="w-full border-amber-600 text-amber-800 hover:bg-amber-50"
+                      data-testid={`button-answer-explanations-${exam.modelNumber}`}
+                    >
+                      {loading[exam.id] ? (
+                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" />جاري تجهيز الملف...</>
+                      ) : (
+                        <><BookOpen className="w-4 h-4 mr-2" />طباعة الأسئلة مع الشرح</>
+                      )}
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -1137,7 +1209,7 @@ export default function PaperModelsPage() {
                 <ul className="list-disc list-inside space-y-1 text-muted-foreground">
                   <li>النماذج ١–٣٠ محفوظة كما هي، وأُضيفت نماذج من الأسئلة المعتمدة المتبقية.</li>
                   <li>يمكنك حل النموذج رقميًا أو تنزيل كتيّب الأسئلة مع ورقة تظليل فارغة.</li>
-                  <li>مفتاح الإجابة المحلول لا يظهر إلا بعد تسليم المحاكاة الرقمية.</li>
+                  <li>يمكنك طباعة مفتاح الإجابة وورقة التظليل المحلولة والأسئلة مع الشرح للمراجعة الخارجية دون تسليم المحاكاة الرقمية.</li>
                   <li>كل محاولة تُحفظ على حسابك، ويمكنك إعادة النموذج وإنشاء محاولة جديدة.</li>
                 </ul>
               </div>

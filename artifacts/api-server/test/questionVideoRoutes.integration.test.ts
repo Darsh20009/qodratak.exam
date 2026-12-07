@@ -6,6 +6,42 @@ import { Question } from '../src/mongodb/models';
 import { isR2Configured } from '../src/services/qudratVerbalBookFilesService';
 import { registerQuestionVideoRoutes } from '../src/routes/questionVideoRoutes';
 
+test('legacy computer-bank videos use the protected R2 stream route', async () => {
+  const app = express();
+  const requests: Array<{ key: string; range?: string }> = [];
+  registerQuestionVideoRoutes(app, [], async () => true, async (key, options = {}) => {
+    requests.push({ key, range: options.range });
+    return new Response(new Uint8Array([0, 1]), {
+      status: 206,
+      headers: {
+        'content-type': 'video/mp4',
+        'content-length': '2',
+        'content-range': 'bytes 0-1/2',
+      },
+    });
+  });
+  const server = app.listen(0);
+  try {
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    const response = await fetch(
+      `http://127.0.0.1:${address.port}/api/learning/computerized/quantitative/computer-bank-7.mp4`,
+      { headers: { Range: 'bytes=0-1' } },
+    );
+    assert.equal(response.status, 206);
+    assert.equal(response.headers.get('content-type'), 'video/mp4');
+    assert.equal(response.headers.get('content-range'), 'bytes 0-1/2');
+    assert.deepEqual(requests, [{
+      key: 'foundation/quantitative/computer-banks/computer-bank-7.mp4',
+      range: 'bytes=0-1',
+    }]);
+    assert.equal((await response.arrayBuffer()).byteLength, 2);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
 test('read-only video route resolves both stored and legacy IDs to the verified bank 6 question 34 clip',
   { skip: !process.env.MONGODB_URI }, async () => {
     await mongoose.connect(process.env.MONGODB_URI!);

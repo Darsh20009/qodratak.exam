@@ -12,10 +12,15 @@ const adaptiveTest = await readFile(new URL("../src/pages/AdaptiveTestPage.tsx",
 const paperAnswerInput = await readFile(new URL("../src/components/paper-exam/AnswerInputStep.tsx", import.meta.url), "utf8");
 const examNotebook = await readFile(new URL("../src/components/exam/ExamNotebook.tsx", import.meta.url), "utf8");
 
-test("Qiyas mock exams include saved drawing tools and hand-shaded answer bubbles", () => {
+test("computerized exams keep selectable options without a separate answer sheet", () => {
   assert.match(examLayout, /<ExamInkSurface[\s\S]*?storageKey=\{resolvedAnnotationStorageKey\}/);
-  assert.match(examLayout, /data-testid="exam-answer-bubble-sheet"/);
-  assert.match(examLayout, /data-answer-bubble-option=\{idx\}/);
+  assert.doesNotMatch(examLayout, /data-testid="exam-answer-bubble-sheet"/);
+  assert.match(examLayout, /data-testid="exam-answer-options"/);
+  assert.match(examLayout, /data-testid=\{`exam-answer-option-\$\{idx\}`\}/);
+  assert.match(examLayout, /onClick=\{\(\) => onSelectAnswer\(idx\)\}/);
+  assert.doesNotMatch(adaptiveTest, /data-testid="adaptive-answer-bubble-sheet"/);
+  assert.match(adaptiveTest, /data-testid=\{`option-\$\{idx\}`\}/);
+  assert.match(adaptiveTest, /onClick=\{\(\) => handleOptionSelect\(idx\)\}/);
   assert.match(inkSurface, /data-testid="exam-ink-canvas"/);
   assert.match(inkSurface, /data-testid="button-exam-ink-pen"/);
   assert.match(inkSurface, /data-testid="button-exam-ink-eraser"/);
@@ -28,7 +33,6 @@ test("Qiyas mock exams include saved drawing tools and hand-shaded answer bubble
   assert.match(coursePractice, /annotationStorageKey=\{user\?\.id && test/);
   assert.match(foundationBank, /foundation-bank:\$\{lesson\._id\}:\$\{submissionId\.current\}/);
   assert.match(adaptiveTest, /<ExamInkSurface/);
-  assert.match(adaptiveTest, /data-testid="adaptive-answer-bubble-sheet"/);
   assert.match(adaptiveTest, /adaptive:\$\{sessionIdRef\.current\}/);
 });
 

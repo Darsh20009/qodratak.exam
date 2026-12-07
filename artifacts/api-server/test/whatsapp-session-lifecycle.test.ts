@@ -248,6 +248,21 @@ test("transient transport failures reconnect using the retained session", async 
   await manager.disconnect();
 });
 
+test("HTTP 405 transport failures retry without deleting the saved WhatsApp session", async () => {
+  const { manager, sockets, counts, handle } = fixture();
+  handle.state.creds.registered = true;
+  await manager.connect();
+  sockets[0].ev.emit("connection.update", {
+    connection: "close",
+    lastDisconnect: { error: { output: { statusCode: 405 } } },
+  });
+  await delay(25);
+  assert.equal(sockets.length, 2);
+  assert.equal(counts.clear, 0);
+  assert.equal(counts.logout, 0);
+  await manager.disconnect();
+});
+
 test("QR-paired session timeout reconnects even though registered remains false", async () => {
   const { manager, sockets, counts, handle } = fixture();
   handle.state.creds.registered = false;

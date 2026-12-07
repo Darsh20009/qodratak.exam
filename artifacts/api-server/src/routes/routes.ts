@@ -7526,6 +7526,7 @@ app.post("/api/auth/register", async (req: Request, res: Response) => {
       if (!model || !Array.isArray(model.allQuestions)) {
         return res.status(404).json({ error: "النموذج الورقي غير موجود" });
       }
+      const includeAnswers = req.query.includeAnswers === "true";
 
       return res.json({
         modelNumber,
@@ -7546,6 +7547,10 @@ app.post("/api/auth/register", async (req: Request, res: Response) => {
             imageUrl,
             imageUrls,
             isTrial: question.isTrial === true,
+            ...(includeAnswers ? {
+              correctOptionIndex: question.correctOptionIndex ?? question.correctOption,
+              explanation: String(question.explanation || ""),
+            } : {}),
           };
         }),
       });

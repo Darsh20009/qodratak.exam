@@ -21,10 +21,11 @@ export function registerQuestionVideoRoutes(
   app: Express,
   middleware: RequestHandler[],
   studentAccessCheck: (req: Parameters<RequestHandler>[0]) => Promise<boolean> = hasActiveStudentAccess,
+  fetchVideoObject: typeof fetchR2VerbalObject = fetchR2VerbalObject,
 ) {
   app.get('/api/learning/computerized/quantitative/computer-bank-:bankNumber.mp4', ...middleware, async (req, res) => {
     const bankNumber = Number(req.params.bankNumber);
-    if (!Number.isInteger(bankNumber) || bankNumber < 51 || bankNumber > 110) {
+    if (!Number.isInteger(bankNumber) || bankNumber < 1 || bankNumber > 110) {
       res.status(404).json({ message: 'فيديو البنك غير موجود.' });
       return;
     }
@@ -45,7 +46,7 @@ export function registerQuestionVideoRoutes(
         res.status(404).json({ message: `الفيديو المرجعي رقم ${videoReference} للبنك غير موجود.` });
         return;
       }
-      const upstream = await fetchR2VerbalObject(
+      const upstream = await fetchVideoObject(
         libraryAsset?.objectKey || `foundation/quantitative/computer-banks/${filename}`,
         {
           method: req.method === 'HEAD' ? 'HEAD' : 'GET',
