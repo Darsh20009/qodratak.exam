@@ -6,12 +6,17 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 type BootstrapStatus = {
   available: boolean;
   recoveryAvailable: boolean;
-  reason: 'available' | 'recovery_available' | 'already_configured' | 'already_recovered' | 'multiple_admins' | 'production_disabled' | 'preview_only' | 'database_unavailable' | 'bootstrap_secret_missing';
+  recoveryMode?: 'preview_password_reset';
+  reason: 'available' | 'recovery_available' | 'preview_recovery_available' | 'preview_recovery_token_missing' | 'preview_recovery_used' | 'preview_recovery_account_inactive' | 'already_configured' | 'already_recovered' | 'multiple_admins' | 'production_disabled' | 'preview_only' | 'database_unavailable' | 'bootstrap_secret_missing';
 };
 
 const reasonCopy: Record<BootstrapStatus['reason'], string> = {
   available: 'المعاينة جاهزة لإنشاء أول حساب إدارة.',
   recovery_available: 'يمكن استعادة بيانات الدخول لسجل الإدارة الوحيد في قاعدة بيانات المعاينة.',
+  preview_recovery_available: 'يمكن تغيير كلمة مرور حساب الإدارة الوحيد في معاينة Replit باستخدام رمز الاستعادة المؤقت.',
+  preview_recovery_token_missing: 'أضف ADMIN_RECOVERY_TOKEN إلى أسرار Replit بقيمة سرية لا تقل عن 32 حرفًا، ثم أعد تحميل الصفحة.',
+  preview_recovery_used: 'استُخدمت استعادة كلمة المرور لمرة واحدة في هذه المعاينة.',
+  preview_recovery_account_inactive: 'حساب الإدارة موقوف. هذه الاستعادة لا تعيد تفعيله؛ يلزم مدير نشط.',
   already_configured: 'تم إعداد حساب الإدارة بالفعل. استخدم صفحة تسجيل الدخول؛ لن يتيح هذا الإعداد تغيير بياناته مرة أخرى.',
   already_recovered: 'تمت استعادة حساب الإدارة مرة واحدة بالفعل. استخدم صفحة تسجيل الدخول بالبيانات الجديدة.',
   multiple_admins: 'توجد عدة سجلات إدارة. لم يتم تغيير أي حساب؛ يلزم تحديد الحساب المقصود أولًا.',
@@ -35,6 +40,8 @@ export default function AdminSetupPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const previewPasswordReset = status?.recoveryMode === 'preview_password_reset';
+  const previewRecoveryFlow = previewPasswordReset || Boolean(status?.reason.startsWith('preview_recovery_'));
 
   useEffect(() => {
     let cancelled = false;
@@ -72,12 +79,18 @@ export default function AdminSetupPage() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(recoveryAvailable ? '/api/admin/recovery' : '/api/admin/bootstrap', {
+      const endpoint = previewPasswordReset
+        ? '/api/admin/preview-password-reset'
+        : recoveryAvailable ? '/api/admin/recovery' : '/api/admin/bootstrap';
+      const body = previewPasswordReset
+        ? { recoveryToken: bootstrapToken, password }
+        : { bootstrapToken, username, fullName, email, password };
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         cache: 'no-store',
-        body: JSON.stringify({ bootstrapToken, username, fullName, email, password }),
+        body: JSON.stringify(body),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) throw new Error(data.error || 'تعذر إنشاء حساب الإدارة.');
@@ -122,9 +135,11 @@ export default function AdminSetupPage() {
             </div>
             <div>
               <p className="text-sm font-medium text-[#B65D36]">إعداد محمي لمعاينة Replit</p>
-              <h1 className="mt-1 text-2xl font-bold">{recoveryAvailable ? 'استعادة الدخول إلى حساب الإدارة' : 'إنشاء أول حساب إدارة'}</h1>
+              <h1 className="mt-1 text-2xl font-bold">{recoveryAvailable || previewRecoveryFlow ? 'استعادة الدخول إلى حساب الإدارة' : 'إنشاء أول حساب إدارة'}</h1>
               <p className="mt-2 text-sm leading-6 text-[#625D69]">
-                {recoveryAvailable
+                {previewRecoveryFlow
+                  ? 'تغيير كلمة مرور حساب المعاينة فقط؛ لن يتأثر الموقع المنشور.'
+                  : recoveryAvailable
                   ? 'تحديث بيانات السجل الإداري الموجود في المعاينة فقط؛ لن يؤثر على الموقع المنشور.'
                   : 'هذا الإعداد يعمل مرة واحدة فقط، ولا ينشئ حسابًا على الموقع المنشور.'}
               </p>
@@ -145,41 +160,47 @@ export default function AdminSetupPage() {
           ) : (
             <>
               <p className="mb-5 rounded-2xl border border-[#F4AA85]/40 bg-[#F4AA85]/10 p-4 text-sm leading-6 text-[#5B3D31]">
-                {recoveryAvailable
+                {previewPasswordReset
+                  ? 'سيتم تغيير كلمة المرور فقط للحساب الإداري الوحيد في المعاينة، مع الحفاظ على اسم المستخدم والبريد والدور والصلاحيات. يلزم رمز استعادة قوي أحادي الاستخدام.'
+                  : recoveryAvailable
                   ? 'سيتم تحديث بيانات الدخول للسجل الوحيد، مع الحفاظ على دوره وصلاحياته، وإعادة تفعيله إذا كان موقوفًا. لن يتم اختيار حساب عشوائي.'
                   : 'أنشئ بياناتك بنفسك هنا. لن تظهر كلمة المرور أو رمز الإعداد في المحادثة أو في سجلات الخادم.'}
               </p>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <label className="block">
-                  <span className="mb-2 block text-sm font-medium">رمز الإعداد السري</span>
+                  <span className="mb-2 block text-sm font-medium">{previewPasswordReset ? 'رمز الاستعادة السري' : 'رمز الإعداد السري'}</span>
                   <div className="relative">
                     <LockKeyhole className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8993]" />
-                    <input required type="password" minLength={32} maxLength={512} autoComplete="off" value={bootstrapToken} onChange={event => setBootstrapToken(event.target.value)} placeholder="القيمة التي أضفتها إلى Replit Secrets" className={`${inputClassName} pr-10`} />
+                    <input required type="password" minLength={32} maxLength={512} autoComplete="off" value={bootstrapToken} onChange={event => setBootstrapToken(event.target.value)} placeholder={previewPasswordReset ? 'القيمة التي أضفتها تحت ADMIN_RECOVERY_TOKEN' : 'القيمة التي أضفتها إلى Replit Secrets'} className={`${inputClassName} pr-10`} />
                   </div>
                 </label>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-medium">الاسم الكامل</span>
-                    <div className="relative">
-                      <UserRound className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8993]" />
-                      <input required minLength={2} maxLength={100} autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} placeholder="اسمك" className={`${inputClassName} pr-10`} />
+                {!previewPasswordReset && (
+                  <>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="block">
+                        <span className="mb-2 block text-sm font-medium">الاسم الكامل</span>
+                        <div className="relative">
+                          <UserRound className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8993]" />
+                          <input required minLength={2} maxLength={100} autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} placeholder="اسمك" className={`${inputClassName} pr-10`} />
+                        </div>
+                      </label>
+                      <label className="block">
+                        <span className="mb-2 block text-sm font-medium">اسم المستخدم</span>
+                        <div className="relative">
+                          <KeyRound className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8993]" />
+                          <input required minLength={3} maxLength={32} pattern="[A-Za-z0-9_.-]+" autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} placeholder="حروف إنجليزية وأرقام و . _ -" className={`${inputClassName} pr-10`} />
+                        </div>
+                      </label>
                     </div>
-                  </label>
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-medium">اسم المستخدم</span>
-                    <div className="relative">
-                      <KeyRound className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8993]" />
-                      <input required minLength={3} maxLength={32} pattern="[A-Za-z0-9_.-]+" autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} placeholder="حروف إنجليزية وأرقام و . _ -" className={`${inputClassName} pr-10`} />
-                    </div>
-                  </label>
-                </div>
-                <label className="block">
-                  <span className="mb-2 block text-sm font-medium">البريد الإلكتروني</span>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8993]" />
-                    <input required type="email" maxLength={254} autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" className={`${inputClassName} pr-10`} />
-                  </div>
-                </label>
+                    <label className="block">
+                      <span className="mb-2 block text-sm font-medium">البريد الإلكتروني</span>
+                      <div className="relative">
+                        <Mail className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8993]" />
+                        <input required type="email" maxLength={254} autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" className={`${inputClassName} pr-10`} />
+                      </div>
+                    </label>
+                  </>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block">
                     <span className="mb-2 block text-sm font-medium">كلمة المرور (14 حرفًا على الأقل)</span>
@@ -196,7 +217,7 @@ export default function AdminSetupPage() {
                   {isSubmitting ? (recoveryAvailable ? 'جارٍ استعادة الدخول...' : 'جارٍ إنشاء الحساب...') : (recoveryAvailable ? 'حفظ بيانات الدخول والدخول' : 'إنشاء الحساب والدخول')}
                 </button>
                 <p className="text-xs leading-5 text-[#77717D]">
-                  بعد {recoveryAvailable ? 'استعادة الدخول' : 'إنشاء الحساب'}، احذف ADMIN_BOOTSTRAP_TOKEN من أسرار Replit؛ ستبقى بياناتك صالحة ويُغلق هذا الإعداد تلقائيًا.
+                  بعد {previewPasswordReset ? 'استعادة الدخول' : recoveryAvailable ? 'استعادة الدخول' : 'إنشاء الحساب'}، احذف {previewPasswordReset ? 'ADMIN_RECOVERY_TOKEN' : 'ADMIN_BOOTSTRAP_TOKEN'} من أسرار Replit؛ ستبقى بياناتك صالحة ويُغلق هذا الإعداد تلقائيًا.
                 </p>
               </form>
             </>

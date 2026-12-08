@@ -25,6 +25,21 @@ export function adminBootstrapReason(input: {
   return 'available';
 }
 
+export function adminPreviewRecoveryReason(input: {
+  nodeEnv?: string;
+  replId?: string;
+  hasMongoUri: boolean;
+  recoveryToken?: string;
+}): AdminBootstrapReason {
+  return adminBootstrapReason({
+    nodeEnv: input.nodeEnv,
+    replId: input.replId,
+    hasMongoUri: input.hasMongoUri,
+    bootstrapToken: input.recoveryToken,
+    hasAdmin: false,
+  });
+}
+
 export function matchesAdminBootstrapToken(expected: string | undefined, provided: string): boolean {
   if (!expected || Buffer.byteLength(expected) < 32 || Buffer.byteLength(expected) > 512 || Buffer.byteLength(provided) > 512) {
     return false;

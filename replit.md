@@ -105,6 +105,7 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required preview secret: `SESSION_SECRET`
 - Required persistent-data secret: `MONGODB_URI`
+- Optional one-time preview admin password reset: `ADMIN_RECOVERY_TOKEN` (32–512 characters; remove it after use)
 - Required R2 media settings: `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_BUCKET_NAME`,
   `CLOUDFLARE_R2_ACCESS_KEY_ID`, and `CLOUDFLARE_R2_SECRET_ACCESS_KEY`
 - Without MongoDB, `/api/healthz` intentionally returns HTTP 503 even while

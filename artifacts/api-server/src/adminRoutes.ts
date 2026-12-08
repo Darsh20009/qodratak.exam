@@ -76,7 +76,7 @@ import {
 import { subscriptionInvoiceNumber } from './services/geideaPaymentService';
 import { createSubscriptionInvoiceUrl } from './services/invoiceAccess';
 import { buildAdminTestInvoiceMessage, normalizeAdminTestInvoicePhone } from './services/adminTestInvoice';
-import { adminBootstrapReason, matchesAdminBootstrapToken } from './services/adminBootstrap';
+import { adminBootstrapReason, adminPreviewRecoveryReason, matchesAdminBootstrapToken } from './services/adminBootstrap';
 
 const router = Router();
 const adminBootstrapAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -402,13 +402,22 @@ const requireAdminAuth = async (req: Request, res: Response, next: NextFunction)
 
 // ── AUTH ───────────────────────────────────────────────────────
 
-function previewAdminBootstrapReason(hasAdmin: boolean) {
+function previewAdminBootstrapReason(hasAdmin: boolean, bootstrapToken = process.env.ADMIN_BOOTSTRAP_TOKEN) {
   return adminBootstrapReason({
     nodeEnv: process.env.NODE_ENV,
     replId: process.env.REPL_ID,
     hasMongoUri: Boolean(process.env.MONGODB_URI),
-    bootstrapToken: process.env.ADMIN_BOOTSTRAP_TOKEN,
+    bootstrapToken,
     hasAdmin,
+  });
+}
+
+function previewAdminRecoveryReason() {
+  return adminPreviewRecoveryReason({
+    nodeEnv: process.env.NODE_ENV,
+    replId: process.env.REPL_ID,
+    hasMongoUri: Boolean(process.env.MONGODB_URI),
+    recoveryToken: process.env.ADMIN_RECOVERY_TOKEN,
   });
 }
 
@@ -434,7 +443,9 @@ router.get('/bootstrap/status', async (req: Request, res: Response): Promise<voi
   }
 
   try {
-    const admins = await Admin.find({}).select('bootstrapRecoveryAt bootstrapSetupCompletedAt').limit(2).lean();
+    const admins = await Admin.find({})
+      .select('bootstrapRecoveryAt bootstrapSetupCompletedAt previewRecoveryAt isActive')
+      .limit(2).lean();
     if (admins.length > 1) {
       res.json({ available: false, recoveryAvailable: false, reason: 'multiple_admins' });
       return;
@@ -444,12 +455,30 @@ router.get('/bootstrap/status', async (req: Request, res: Response): Promise<voi
       res.json({ available: reason === 'available', recoveryAvailable: false, reason });
       return;
     }
-    if (admins[0].bootstrapRecoveryAt) {
-      res.json({ available: false, recoveryAvailable: false, reason: 'already_recovered' });
+    if (admins[0].previewRecoveryAt) {
+      res.json({ available: false, recoveryAvailable: false, reason: 'preview_recovery_used' });
       return;
     }
-    if (admins[0].bootstrapSetupCompletedAt) {
-      res.json({ available: false, recoveryAvailable: false, reason: 'already_configured' });
+    if (admins[0].bootstrapRecoveryAt || admins[0].bootstrapSetupCompletedAt) {
+      if (!admins[0].isActive) {
+        res.json({ available: false, recoveryAvailable: false, reason: 'preview_recovery_account_inactive' });
+        return;
+      }
+      const recoveryReason = previewAdminRecoveryReason();
+      if (recoveryReason === 'available') {
+        res.json({
+          available: false,
+          recoveryAvailable: true,
+          recoveryMode: 'preview_password_reset',
+          reason: 'preview_recovery_available',
+        });
+        return;
+      }
+      if (recoveryReason === 'bootstrap_secret_missing') {
+        res.json({ available: false, recoveryAvailable: false, reason: 'preview_recovery_token_missing' });
+        return;
+      }
+      res.json({ available: false, recoveryAvailable: false, reason: recoveryReason });
       return;
     }
     const reason = previewAdminBootstrapReason(false);
@@ -670,6 +699,117 @@ router.post('/recovery', async (req: Request, res: Response): Promise<void> => {
     }
     req.log.error({ err: error }, 'Administrator access recovery failed');
     res.status(500).json({ error: 'تعذرت استعادة الدخول. لم يتم استبدال بيانات الدخول بنجاح.' });
+  }
+});
+
+router.post('/preview-password-reset', async (req: Request, res: Response): Promise<void> => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!allowAdminBootstrapAttempt(getClientIp(req) || 'unknown')) {
+    res.status(429).json({ error: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.' });
+    return;
+  }
+
+  const environmentReason = previewAdminRecoveryReason();
+  if (environmentReason === 'production_disabled' || environmentReason === 'preview_only') {
+    res.status(404).json({ error: 'استعادة كلمة المرور متاحة في معاينة Replit فقط.' });
+    return;
+  }
+  if (environmentReason === 'database_unavailable') {
+    res.status(503).json({ error: 'قاعدة بيانات المعاينة غير متاحة.' });
+    return;
+  }
+  if (environmentReason === 'bootstrap_secret_missing') {
+    res.status(503).json({ error: 'أضف ADMIN_RECOVERY_TOKEN إلى أسرار Replit قبل استعادة الدخول.' });
+    return;
+  }
+
+  const recoveryToken = req.body?.recoveryToken;
+  const password = req.body?.password;
+  if (typeof password !== 'string' || password.length < 14 || password.length > 128) {
+    res.status(400).json({ error: 'استخدم كلمة مرور من 14 إلى 128 حرفًا.' });
+    return;
+  }
+  if (typeof recoveryToken !== 'string' ||
+      !matchesAdminBootstrapToken(process.env.ADMIN_RECOVERY_TOKEN, recoveryToken)) {
+    res.status(401).json({ error: 'رمز الاستعادة غير صحيح.' });
+    return;
+  }
+
+  try {
+    const adminCount = await Admin.countDocuments({});
+    if (adminCount !== 1) {
+      res.status(409).json({
+        error: adminCount > 1
+          ? 'يوجد أكثر من حساب إدارة. لم يتم تغيير أي حساب.'
+          : 'لا يوجد حساب إدارة لاستعادته.',
+      });
+      return;
+    }
+
+    const admin = await Admin.findOne({}).select('-password');
+    if (!admin) {
+      res.status(409).json({ error: 'تعذر العثور على حساب الإدارة.' });
+      return;
+    }
+    if (admin.previewRecoveryAt) {
+      res.status(409).json({ error: 'استُخدمت استعادة المعاينة لمرة واحدة بالفعل.' });
+      return;
+    }
+    if (!admin.isActive) {
+      res.status(403).json({ error: 'حساب الإدارة موقوف؛ لم يتم تفعيله أو تغييره.' });
+      return;
+    }
+
+    const recoveredAdmin = await Admin.findOneAndUpdate(
+      { _id: admin._id, previewRecoveryAt: { $exists: false }, isActive: true },
+      {
+        $set: {
+          password: await bcrypt.hash(password, 12),
+          previewRecoveryAt: new Date(),
+        },
+      },
+      { returnDocument: 'after', runValidators: true },
+    ).select('-password');
+    if (!recoveredAdmin) {
+      res.status(409).json({ error: 'استُخدمت استعادة المعاينة بالفعل. حدّث الصفحة.' });
+      return;
+    }
+
+    const adminIdentity = {
+      adminId: String(recoveredAdmin._id),
+      username: recoveredAdmin.username,
+      fullName: recoveredAdmin.fullName,
+      role: recoveredAdmin.role,
+      permissions: effectiveAdminPermissions(recoveredAdmin),
+    };
+    (req.session as any).admin = adminIdentity;
+    (req.session as any).isAdmin = true;
+    (req.session as any).adminId = String(recoveredAdmin._id);
+    (req.session as any).adminRole = adminIdentity.role;
+    (req.session as any).adminUsername = adminIdentity.username;
+    (req.session as any).adminPermissions = adminIdentity.permissions;
+    (req.session as any).clientIp = getClientIp(req);
+
+    req.session.save((err) => {
+      if (err) {
+        req.log.error({ err, adminId: String(recoveredAdmin._id) }, 'Preview administrator password was reset but session could not be saved');
+        res.status(500).json({ error: 'تم تحديث كلمة المرور؛ سجّل الدخول بالبيانات الجديدة.' });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        admin: {
+          id: String(recoveredAdmin._id),
+          username: recoveredAdmin.username,
+          email: recoveredAdmin.email,
+          role: String(recoveredAdmin.role),
+        },
+        adminAccessToken: createAdminAccessToken(adminIdentity),
+      });
+    });
+  } catch (error: any) {
+    req.log.error({ err: error }, 'Preview administrator password reset failed');
+    res.status(500).json({ error: 'تعذرت استعادة كلمة المرور؛ لم يتم تغيير بيانات الحساب الأخرى.' });
   }
 });
 

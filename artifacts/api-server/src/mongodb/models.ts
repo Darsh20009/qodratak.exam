@@ -372,6 +372,7 @@ export interface IAdmin extends Document {
   bootstrapClaim?: string;
   bootstrapSetupCompletedAt?: Date;
   bootstrapRecoveryAt?: Date;
+  previewRecoveryAt?: Date;
   fullName: string;
   role: 'super_admin' | 'admin' | 'moderator';
   permissions: string[];
@@ -388,6 +389,7 @@ const adminSchema = new Schema<IAdmin>({
   bootstrapClaim: { type: String, select: false },
   bootstrapSetupCompletedAt: { type: Date, default: undefined },
   bootstrapRecoveryAt: { type: Date, default: undefined },
+  previewRecoveryAt: { type: Date, default: undefined },
   fullName: { type: String, required: true },
   role: { type: String, enum: ['super_admin', 'admin', 'moderator'], default: 'admin' },
   permissions: { type: [String], default: ['view_students', 'view_subscriptions'] },
